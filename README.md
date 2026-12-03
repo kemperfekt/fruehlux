@@ -28,6 +28,11 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | CI with security checks | Planned |
 | Cluster, GitOps, observability, applications | Planned |
 
+## Project history
+
+- **February 2026:** fruehlux starts as a private learning project. The foundation is built: development environment, ADR framework, Terraform state in S3 and IAM with least privilege. The decisions and the learning path from that time are kept in [`content/adr/`](content/adr/) and the blog under [`content/posts/`](content/posts/).
+- **December 2026:** the project is realigned to a small platform MVP that can be finished ([ADR-0008](content/adr/0008-mvp-scope-and-public-visibility.md), blog post [Neuausrichtung](content/posts/2026-12-02-neuausrichtung.md)) and made public once the documentation matched what was built. The public repository starts with a single commit; the earlier work is contained in its files.
+
 ## How it is built
 
 Claude (Anthropic's AI assistant) implements; the author decides, reviews and must be able to explain every part. Each step starts with a briefing on the technology and ends with an architecture walkthrough ([ADR-0010](content/adr/0010-learning-by-briefing-and-teach-back.md)). The learning path is documented in German in the blog under `content/posts/`.
