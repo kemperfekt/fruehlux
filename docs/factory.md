@@ -17,3 +17,4 @@ fruehlux shares some building blocks with other projects by the same author ([AD
 | Single check entry point | `tools/check.sh` | fruehlux | – | New in fruehlux; local checks, pre-commit and CI call the same script. Candidate for Klarflux. |
 | Local hooks | `.pre-commit-config.yaml` | Klarflux | adapted | Hooks call `tools/check.sh` instead of single tools; no personal data scan. |
 | Dependency updates | `.github/dependabot.yml` | Klarflux | adapted | Ecosystems are project-specific: GitHub Actions, Terraform, devcontainer, Python test tools. |
+| Branch protection ruleset | `.github/rulesets/protect-main.json`, `.github/rulesets/README.md` | Klarflux | adapted | Required checks use the fruehlux CI job names *Checks* and *Commit hygiene*; Klarflux keeps its ruleset only in the GitHub settings. |
