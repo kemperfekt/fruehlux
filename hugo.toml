@@ -1,0 +1,4 @@
+baseURL = "https://fruehlux.de/"
+contentDir = "ein_leerer_ordner_der_nicht_existiert"
+theme = ""
+disableKinds = ["page", "section", "taxonomy", "term", "RSS", "sitemap", "404"]

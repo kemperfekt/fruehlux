@@ -1,0 +1,53 @@
+# fruehlux
+
+fruehlux is a small Kubernetes platform built from code: infrastructure, delivery and observability are automated and reproducible, and every decision is documented as an ADR.
+
+It is a learning project with a practical goal: a cloud platform of the author's own, built with infrastructure as code, on which the author's own applications run. It is not meant to be a production platform for others.
+
+> **Status (December 2026):** The foundation is built. The platform MVP is in progress, targeted for the end of December 2026. See the [roadmap](docs/roadmap.md).
+
+## What the MVP delivers
+
+- **CI for every change:** Terraform formatting and validation, security checks with Checkov and Trivy, a plan on every pull request, an apply only after merge.
+- **Cluster from code:** k3s on a Hetzner Cloud server, created and destroyed with one command each ([ADR-0009](content/adr/0009-k3s-on-hetzner-cloud.md)).
+- **GitOps delivery:** applications are deployed from this repository, not by hand.
+- **Observability basics:** metrics with dashboards, logs and an alert.
+- **Two applications at a public URL with TLS:** a placeholder service and this project's blog.
+
+Out of scope for now: high availability, multiple clusters, service mesh, AI workloads and regulatory compliance mapping ([ADR-0008](content/adr/0008-mvp-scope-and-public-visibility.md)).
+
+## Current state
+
+| Part | State |
+| --- | --- |
+| Terraform state in S3 with versioning and encryption | Done |
+| IAM separation with least privilege | Done |
+| ADR framework | Done |
+| Project setup: working agreement, contribution workflow, pinned tools, Dependabot | Done |
+| State locking in S3 ([ADR-0011](content/adr/0011-s3-native-state-locking.md)) | Planned |
+| CI with security checks | Planned |
+| Cluster, GitOps, observability, applications | Planned |
+
+## How it is built
+
+Claude (Anthropic's AI assistant) implements; the author decides, reviews and must be able to explain every part. Each step starts with a briefing on the technology and ends with an architecture walkthrough ([ADR-0010](content/adr/0010-learning-by-briefing-and-teach-back.md)). The learning path is documented in German in the blog under `content/posts/`.
+
+## Repository layout
+
+| Path | Content |
+| --- | --- |
+| `infra/aws-bootstrap/` | Terraform for the AWS foundation: state bucket and IAM |
+| `content/adr/` | Architecture decision records |
+| `content/posts/` | Blog (German) |
+| `docs/` | Roadmap, shared building blocks and runbooks |
+| `tools/`, `tests/` | Repository checks and their tests |
+
+The layout grows with the MVP: `infra/hetzner/` for the cluster and `platform/` for GitOps follow in later stories. How work flows from an idea to a merged change is described in [CONTRIBUTING](CONTRIBUTING.md).
+
+## Costs
+
+The cluster runs on one Hetzner Cloud server at about 10–12 EUR a month; the AWS foundation costs a few cents.
+
+## License
+
+MIT, see LICENSE. The PaperMod theme under themes/ keeps its own license.

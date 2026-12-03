@@ -1,0 +1,20 @@
+# Local checks before every commit (install: see CONTRIBUTING.md).
+# They call the same entry point as CI, so that problems never reach GitHub.
+# CI is the binding control; in cloud sessions these hooks usually do not run.
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: checks
+        name: checks (tools/check.sh)
+        entry: tools/check.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: commit-hygiene
+        name: commit hygiene
+        entry: python3 tools/check_commit_hygiene.py --message-file
+        language: system
+        stages: [commit-msg]

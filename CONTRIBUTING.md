@@ -1,0 +1,90 @@
+# Contributing
+
+This document describes how work flows from an idea to a merged change in fruehlux. It applies to human and AI-assisted contributions alike.
+
+## Workflow overview
+
+1. **Backlog:** The MVP stories are listed in the [roadmap](docs/roadmap.md). A story gets a GitHub issue when it starts; ideas outside the current story become coarse issues with the label `later`.
+2. **Ready:** A story is implemented only when it meets the Definition of Ready, including its briefing and teach-back ([ADR-0010](content/adr/0010-learning-by-briefing-and-teach-back.md)).
+3. **Branch:** Create a short-lived branch from `main`.
+4. **Pull request:** Open a pull request that references the issue (`Closes #12`) and states whether it touches a shared building block ([ADR-0012](content/adr/0012-shared-building-blocks.md)).
+5. **Review and merge:** The owner merges with a squash merge once CI is green and the Definition of Done is met. `main` is always in a working state.
+
+## Issue types
+
+| Type | Purpose | Format |
+| --- | --- | --- |
+| **Story** | Moves the platform towards the MVP. | Outcome from the roadmap plus acceptance criteria |
+| **Enabler** | Structural work without direct benefit for the MVP (principle D2). | What it enables, which constraint it serves, why it does not delay the MVP |
+| **Bug** | Deviation from expected behaviour. | Steps, expected vs. actual behaviour |
+
+## Definition of Ready
+
+A story is ready when:
+
+- [ ] Its outcome is clear and matches the roadmap.
+- [ ] Acceptance criteria are written in Given/When/Then form and are testable.
+- [ ] It is small enough for one pull request, or split into steps that each leave `main` working.
+- [ ] Dependencies on other stories are known.
+- [ ] Open questions that would change the solution are answered.
+- [ ] New running costs are named and accepted by the owner.
+- [ ] The briefing for each new technology is written and the teach-back has taken place.
+
+## Definition of Done
+
+A story is done when:
+
+- [ ] All acceptance criteria are met.
+- [ ] All CI checks are green.
+- [ ] Infrastructure created by the story can be created and destroyed from code.
+- [ ] No secrets, state files or personal data are contained in code, docs or commit messages.
+- [ ] Significant architecture decisions are recorded as an ADR.
+- [ ] README, roadmap and affected docs are updated.
+- [ ] [`docs/factory.md`](docs/factory.md) is updated if a shared building block changed.
+- [ ] The architecture walkthrough is written as a German blog post with a short "So kannst du es erklären".
+
+## Local development
+
+Run the same checks as CI before every commit:
+
+```
+tools/check.sh
+```
+
+Install the local hooks once per clone; they run `tools/check.sh` before every commit and check the commit message:
+
+```
+pre-commit install --hook-type pre-commit --hook-type commit-msg
+pre-commit run --all-files
+```
+
+CI is the binding control. Local hooks are an early warning only; in cloud sessions they usually do not run.
+
+## Commit identity and hygiene
+
+All commits use the anonymous GitHub identity of the repository owner:
+
+```
+git config user.name  "kemperfekt"
+git config user.email "206081446+kemperfekt@users.noreply.github.com"
+```
+
+Commits, pull requests and issues contain no tool attribution (no co-author trailers, "generated with" footers or session links). The CI job *Commit hygiene* enforces this for every commit, together with anonymous author and committer addresses. Tools are named once, in the README. The workflow *Strip tool attribution* removes footers that development environments append to issue, pull request and comment texts; to clean all existing texts, run it manually (*Actions → Strip tool attribution → Run workflow*).
+
+## Commit messages and pull request titles
+
+We use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<optional scope>): <description>
+
+[optional body]
+
+[optional footer, e.g. Closes #12]
+```
+
+Common types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`. Pull request titles follow the same format, because they become the commit on `main`; CI checks them. Commit messages are written in English.
+
+## Architecture decisions
+
+Significant decisions are proposed as ADRs in `content/adr/` using the [template](content/adr/adr-template.md), following the [ADR process](content/adr/adr-process.md). Accepted ADRs are never edited; they are superseded.

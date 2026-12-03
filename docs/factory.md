@@ -1,0 +1,19 @@
+# Shared building blocks
+
+fruehlux shares some building blocks with other projects by the same author ([ADR-0012](../content/adr/0012-shared-building-blocks.md)). This list records where each one comes from and whether it still matches its origin. Check it before changing a building block listed here, and update it in the same pull request.
+
+**Status:** *same* (identical to the origin), *adapted* (same principle, project-specific content), *diverging* (deliberately different).
+
+| Building block | Files | Origin | Status | Reason for deviation |
+| --- | --- | --- | --- | --- |
+| No tool attribution, commit identity | `CLAUDE.md` (rules), `.claude/settings.json` | Klarflux | same | – |
+| Commit hygiene check | `tools/check_commit_hygiene.py`, `tests/test_commit_hygiene.py` | Klarflux | same | Docstring without a reference to a Klarflux principle |
+| Removal of tool attribution | `tools/strip_attribution.py`, `tests/test_strip_attribution.py`, `.github/workflows/strip-attribution.yml` | Klarflux | same | Docstring without a reference to a Klarflux principle |
+| Commit hygiene CI job | `.github/workflows/ci.yml`, job *Commit hygiene* | Klarflux | adapted | Hardened: the commit range is passed through an environment variable and checkout credentials are not persisted. To flow back to Klarflux when a Klarflux story touches its CI. |
+| Pull request title check | `tools/check_pr_title.py`, `tests/test_pr_title.py`, CI job *Commit hygiene* | Klarflux | same | – |
+| Working agreement and hard rules | `CLAUDE.md` | Klarflux | adapted | Hard rules and reading list are project-specific; the working agreement leaves out Klarflux-only items (hypotheses, changelog). |
+| Delivery principles D1 and D2 | `CLAUDE.md` | Klarflux | adapted | Short form in `CLAUDE.md`; Klarflux keeps them in its principles document. |
+| Workflow, Definition of Ready and Definition of Done | `CONTRIBUTING.md` | Klarflux | adapted | Ready includes briefing, teach-back and accepted running costs; Done includes create and destroy from code and the architecture walkthrough; no changelog or versioning. |
+| Single check entry point | `tools/check.sh` | fruehlux | – | New in fruehlux; local checks, pre-commit and CI call the same script. Candidate for Klarflux. |
+| Local hooks | `.pre-commit-config.yaml` | Klarflux | adapted | Hooks call `tools/check.sh` instead of single tools; no personal data scan. |
+| Dependency updates | `.github/dependabot.yml` | Klarflux | adapted | Ecosystems are project-specific: GitHub Actions, Terraform, devcontainer, Python test tools. |

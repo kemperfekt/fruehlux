@@ -1,0 +1,63 @@
+name: CI
+
+# Binding checks for every push and pull request. The job "Checks" runs the
+# same entry point as the local checks (tools/check.sh). Story 3 adds the
+# infrastructure checks (Terraform, Checkov, Trivy).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  commit-hygiene:
+    name: Commit hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine commit range
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "range=$PR_BASE..$PR_HEAD" >> "$GITHUB_OUTPUT"
+          elif [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "range=$SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "range=$PUSH_BEFORE..$SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check commits for attribution and personal e-mail addresses
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: python3 tools/check_commit_hygiene.py "$RANGE"
+
+      - name: Check pull request title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 tools/check_pr_title.py
+
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install pinned test tools
+        run: python3 -m pip install --quiet -r requirements-dev.txt
+      - name: Run tools/check.sh
+        run: tools/check.sh
