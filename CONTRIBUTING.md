@@ -28,7 +28,7 @@ A story is ready when:
 - [ ] Dependencies on other stories are known.
 - [ ] Open questions that would change the solution are answered.
 - [ ] New running costs are named and accepted by the owner.
-- [ ] Architecture decisions the story needs are approved as ADRs.
+- [ ] Architecture decisions the story needs are approved as ADRs; a new technology's ADR answers the four questions of ADR-0013 and has been discussed with the owner.
 
 ## Definition of Done
 

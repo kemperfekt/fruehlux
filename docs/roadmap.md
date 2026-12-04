@@ -15,12 +15,12 @@ Every story starts from a goal and frame set by the owner, is delivered autonomo
 | 1 | Reposition and open up | ADRs 0008–0011, README, roadmap, repository public |
 | 2 | Project setup | CLAUDE.md, CONTRIBUTING, folder layout, pinned tool versions, Dependabot |
 | 3 | CI with security checks | Format, validate, Checkov, plan on pull request, apply after merge; S3 state locking |
-| 4 | Cluster from code | Hetzner server with k3s via Terraform, create and destroy in one command each |
+| 4 | Cluster from code | Hetzner server with k3s via Terraform, create and destroy in one command each; budget alarm |
 | 5 | GitOps | Applications delivered from this repository |
 | 6 | Ingress and TLS | Public domain with certificates |
 | 7 | Applications | Placeholder service and the project blog on the cluster |
-| 8 | Observability | Metrics, dashboards, logs, one alert |
-| 9 | Runbook and incident drill | Zero-to-running and teardown documented; one drill with a deliberate fault |
+| 8 | Observability | Metrics, dashboards, logs, one alert; scheduled drift check |
+| 9 | Runbook and incident drill | Zero-to-running and teardown documented; one drill with a deliberate fault; operations gate before the owner takes over operation (ADR-0013) |
 
 A public demo of Klarflux may replace or join the placeholder as the final story; decided on 2026-12-14.
 

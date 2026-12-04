@@ -53,6 +53,21 @@ The owner deliberately no longer approves individual implementation steps or pul
 - CI is the binding control; a pull request merges only with green checks on a protected `main`.
 - Pull requests merge automatically once their checks are green, except pull requests that add or supersede an ADR, add running costs, or destroy or replace stateful resources. Those wait for the owner's merge.
 - Small, reversible steps: one story per branch, `main` always works, infrastructure can be created and destroyed from code.
+- Minimal rights for agents: no cloud credentials in development sessions; `terraform apply` runs only in CI after merge, and the plan is visible on the pull request.
+- Security checks in CI: formatting, validation, Checkov, Trivy and a secret scan.
+- A budget alarm caps running costs.
+
+**Detection.** Guardrails can have gaps, so what slips through must become visible:
+
+- A scheduled drift check compares the real infrastructure with the code (`terraform plan`).
+- Monitoring with at least one alert (story 8).
+- A short weekly summary of merged changes for the owner.
+- Each gap found becomes a new check, so the same mistake cannot pass twice.
+
+**Learning gates.** The owner keeps up with new technologies through two gates that do not slow delivery:
+
+- **Decision gate:** a new technology enters only through an ADR that answers the four questions below. Before approving, the owner and the assistant go through it in a short conversation (about ten minutes).
+- **Operations gate:** before the owner takes responsibility for operating the platform, there is a walkthrough, a runbook and an incident drill. For the MVP this is bundled in story 9.
 
 **Communication.** Autonomy does not mean silence. The owner is kept informed so that the owner can explain each decision:
 
@@ -68,7 +83,7 @@ The owner deliberately no longer approves individual implementation steps or pul
 3. What are its strengths and weaknesses?
 4. What typically goes wrong, and how is it noticed?
 
-From ADR-0010 the following remains in force: the architecture walkthrough becomes the German blog post of the story, and one incident drill at the end of the MVP checks understanding under realistic conditions.
+From ADR-0010 the following remains in force: the architecture walkthrough becomes the German blog post of the story. The incident drill at the end of the MVP is now part of the operations gate.
 
 ---
 
@@ -80,13 +95,14 @@ From ADR-0010 the following remains in force: the architecture walkthrough becom
 - The overview and the walkthroughs keep the owner able to explain and defend the platform.
 
 **Negative / Trade-offs:**
+- Drift check, budget alarm and weekly summary are additional work in the stories they belong to.
 - The owner no longer sees every change before it reaches `main`.
 - The quality of results depends more directly on the quality of goals, frames and CI checks.
 - Automatic merging requires auto-merge to be enabled for the repository.
 
 **Risks:**
 - Understanding can stay superficial if walkthroughs are skipped. The Definition of Done includes the walkthrough and the overview entry, and the incident drill checks understanding at the end of the MVP.
-- A gap in CI lets a faulty change through unnoticed. Missing checks are added as soon as a gap shows; failures are visible in CI and, from story 8, in monitoring.
+- A gap in CI lets a faulty change through unnoticed. The drift check, monitoring and weekly summary make such changes visible, and every gap found becomes a new check.
 
 ---
 
