@@ -2,7 +2,7 @@
 
 This roadmap replaces the Epic Map v2 of 2026-02-19 ([ADR-0008](../content/adr/0008-mvp-scope-and-public-visibility.md)). Target for the MVP: end of December 2026.
 
-Every story starts with a briefing and teach-back and ends with an architecture walkthrough ([ADR-0010](../content/adr/0010-learning-by-briefing-and-teach-back.md)).
+Every story starts from a goal and frame set by the owner, is delivered autonomously within that frame and ends with an architecture walkthrough ([ADR-0013](../content/adr/0013-owner-as-architect-agentic-delivery.md)).
 
 ## Done
 
@@ -15,12 +15,12 @@ Every story starts with a briefing and teach-back and ends with an architecture 
 | 1 | Reposition and open up | ADRs 0008–0011, README, roadmap, repository public |
 | 2 | Project setup | CLAUDE.md, CONTRIBUTING, folder layout, pinned tool versions, Dependabot |
 | 3 | CI with security checks | Format, validate, Checkov, Trivy; S3 state locking |
-| 4 | Cluster from code | Hetzner server with k3s via Terraform, create and destroy in one command each; plan on pull request, apply after merge, with short-lived cloud credentials (OIDC) |
+| 4 | Cluster from code | Hetzner server with k3s via Terraform, create and destroy in one command each; plan on pull request, apply after merge, with short-lived cloud credentials (OIDC); budget alarm |
 | 5 | GitOps | Applications delivered from this repository |
 | 6 | Ingress and TLS | Public domain with certificates |
 | 7 | Applications | Placeholder service and the project blog on the cluster |
-| 8 | Observability | Metrics, dashboards, logs, one alert |
-| 9 | Runbook and incident drill | Zero-to-running and teardown documented; one drill with a deliberate fault |
+| 8 | Observability | Metrics, dashboards, logs, one alert; scheduled drift check |
+| 9 | Runbook and incident drill | Zero-to-running and teardown documented; one drill with a deliberate fault; operations gate before the owner takes over operation (ADR-0013) |
 
 A public demo of Klarflux may replace or join the placeholder as the final story; decided on 2026-12-14.
 

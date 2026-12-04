@@ -1,12 +1,12 @@
 ---
 title: "ADR-0010: Learn by briefing and teach-back instead of quiz gates"
 date: 2026-12-02
-status: Accepted
+status: Superseded in part by ADR-0013
 ---
 
 # ADR-0010 – Learn by briefing and teach-back instead of quiz gates
 
-**Status:** Accepted
+**Status:** Superseded in part by ADR-0013
 **Date:** 2026-12-02
 **Author:** kemperfekt
 **Supersedes:** ADR-0000, ADR-0005

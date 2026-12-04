@@ -5,10 +5,10 @@ This document describes how work flows from an idea to a merged change in fruehl
 ## Workflow overview
 
 1. **Backlog:** The MVP stories are listed in the [roadmap](docs/roadmap.md). A story gets a GitHub issue when it starts; ideas outside the current story become coarse issues with the label `later`.
-2. **Ready:** A story is implemented only when it meets the Definition of Ready, including its briefing and teach-back ([ADR-0010](content/adr/0010-learning-by-briefing-and-teach-back.md)).
+2. **Ready:** A story is implemented only when it meets the Definition of Ready. The owner sets goal and frame; the story is then delivered autonomously within that frame ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)).
 3. **Branch:** Create a short-lived branch from `main`.
-4. **Pull request:** Open a pull request that references the issue (`Closes #12`) and states whether it touches a shared building block ([ADR-0012](content/adr/0012-shared-building-blocks.md)).
-5. **Review and merge:** The owner merges with a squash merge once CI is green and the Definition of Done is met. `main` is always in a working state.
+4. **Pull request:** Open a pull request that references the issue (`Closes #12`) states whether it touches a shared building block ([ADR-0012](content/adr/0012-shared-building-blocks.md)), and has a section "Risks and side effects" ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)).
+5. **Merge:** Pull requests merge automatically with a squash merge once CI is green. Pull requests that add or supersede an ADR, add running costs, destroy or replace stateful resources, or report a raised risk wait for the owner's merge. `main` is always in a working state.
 
 ## Issue types
 
@@ -28,7 +28,7 @@ A story is ready when:
 - [ ] Dependencies on other stories are known.
 - [ ] Open questions that would change the solution are answered.
 - [ ] New running costs are named and accepted by the owner.
-- [ ] The briefing for each new technology is written and the teach-back has taken place.
+- [ ] Architecture decisions the story needs are approved as ADRs; a new technology's ADR answers the four questions of ADR-0013 and has been discussed with the owner.
 
 ## Definition of Done
 
@@ -41,7 +41,8 @@ A story is done when:
 - [ ] Significant architecture decisions are recorded as an ADR.
 - [ ] README, roadmap and affected docs are updated.
 - [ ] [`docs/factory.md`](docs/factory.md) is updated if a shared building block changed.
-- [ ] The architecture walkthrough is written as a German blog post with a short "So kannst du es erklären".
+- [ ] [`docs/architecture.md`](docs/architecture.md) has an entry for each new building block.
+- [ ] The architecture walkthrough has taken place and is written as a German blog post with a short "So kannst du es erklären".
 
 ## Local development
 
