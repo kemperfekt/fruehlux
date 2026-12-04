@@ -51,17 +51,28 @@ The owner deliberately no longer approves individual implementation steps or pul
 **Guardrails.** Control moves from reviewing code to designing the frame around it:
 
 - CI is the binding control; a pull request merges only with green checks on a protected `main`.
-- Pull requests merge automatically once their checks are green, except pull requests that add or supersede an ADR, add running costs, or destroy or replace stateful resources. Those wait for the owner's merge.
+- Pull requests merge automatically once their checks are green, except pull requests that add or supersede an ADR, add running costs, destroy or replace stateful resources, or report a raised risk (see duty of care). Those wait for the owner's merge.
 - Small, reversible steps: one story per branch, `main` always works, infrastructure can be created and destroyed from code.
 - Minimal rights for agents: no cloud credentials in development sessions; `terraform apply` runs only in CI after merge, and the plan is visible on the pull request.
 - Security checks in CI: formatting, validation, Checkov, Trivy and a secret scan.
 - A budget alarm caps running costs.
 
+**Duty of care.** The owner cannot list every risk in advance, so the frame is a principle, not a list. A change that noticeably worsens one of these dimensions must be reported, whether or not anyone named the specific risk:
+
+- operational risk,
+- irreversibility,
+- running costs,
+- attack surface,
+- complexity of code or toolchain,
+- testing and maintenance effort.
+
+Every pull request description contains a section "Risks and side effects" that states such effects or says "none" as a deliberate statement. A pull request that reports a raised risk waits for the owner's merge, so the owner decides consciously whether to accept it.
+
 **Detection.** Guardrails can have gaps, so what slips through must become visible:
 
 - A scheduled drift check compares the real infrastructure with the code (`terraform plan`).
 - Monitoring with at least one alert (story 8).
-- A short weekly summary of merged changes for the owner.
+- A short weekly summary of merged changes for the owner, with early indicators: number of dependencies and tools, CI duration, code size, and accepted exceptions to security checks.
 - Each gap found becomes a new check, so the same mistake cannot pass twice.
 
 **Learning gates.** The owner keeps up with new technologies through two gates that do not slow delivery:
@@ -101,6 +112,7 @@ From ADR-0010 the following remains in force: the architecture walkthrough becom
 - Automatic merging requires auto-merge to be enabled for the repository.
 
 **Risks:**
+- An agent may not recognise a side effect. The principle, the mandatory section in every pull request and the trend indicators make this less likely, and the walkthrough at the end of a story asks what became more complex.
 - Understanding can stay superficial if walkthroughs are skipped. The Definition of Done includes the walkthrough and the overview entry, and the incident drill checks understanding at the end of the MVP.
 - A gap in CI lets a faulty change through unnoticed. The drift check, monitoring and weekly summary make such changes visible, and every gap found becomes a new check.
 

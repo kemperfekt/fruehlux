@@ -49,6 +49,13 @@ Lücken hat, will ich merken, wenn etwas durchrutscht: Eine Drift-Prüfung vergl
 Code und Wirklichkeit, Monitoring schlägt Alarm, und jede Woche bekomme ich eine kurze
 Zusammenfassung der Änderungen.
 
+Viele Risiken kenne ich heute noch gar nicht, also kann ich sie auch nicht vorab
+aufzählen. Deshalb gilt ein Prinzip: Jede Änderung, die Betriebsrisiko, Kosten,
+Angriffsfläche, Komplexität oder Testaufwand spürbar erhöht oder schwer umkehrbar
+ist, muss gemeldet werden, auch wenn niemand dieses Risiko vorher benannt hat. Solche
+Änderungen warten auf meine Entscheidung. Das verstehe ich als die Sorgfaltspflicht
+meiner neuen Rolle.
+
 Architekturentscheidungen gebe ich weiterhin selbst frei. Bevor eine neue Technologie
 dazukommt, muss ich vier Fragen beantworten können: Welches Problem löst sie? Warum sie
 und nicht die Alternative? Was sind ihre Stärken und Schwächen? Was geht typischerweise

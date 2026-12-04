@@ -7,8 +7,8 @@ This document describes how work flows from an idea to a merged change in fruehl
 1. **Backlog:** The MVP stories are listed in the [roadmap](docs/roadmap.md). A story gets a GitHub issue when it starts; ideas outside the current story become coarse issues with the label `later`.
 2. **Ready:** A story is implemented only when it meets the Definition of Ready. The owner sets goal and frame; the story is then delivered autonomously within that frame ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)).
 3. **Branch:** Create a short-lived branch from `main`.
-4. **Pull request:** Open a pull request that references the issue (`Closes #12`) and states whether it touches a shared building block ([ADR-0012](content/adr/0012-shared-building-blocks.md)).
-5. **Merge:** Pull requests merge automatically with a squash merge once CI is green. Pull requests that add or supersede an ADR, add running costs, or destroy or replace stateful resources wait for the owner's merge. `main` is always in a working state.
+4. **Pull request:** Open a pull request that references the issue (`Closes #12`) states whether it touches a shared building block ([ADR-0012](content/adr/0012-shared-building-blocks.md)), and has a section "Risks and side effects" ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)).
+5. **Merge:** Pull requests merge automatically with a squash merge once CI is green. Pull requests that add or supersede an ADR, add running costs, destroy or replace stateful resources, or report a raised risk wait for the owner's merge. `main` is always in a working state.
 
 ## Issue types
 
