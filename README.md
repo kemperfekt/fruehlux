@@ -24,8 +24,9 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | IAM separation with least privilege | Done |
 | ADR framework | Done |
 | Project setup: working agreement, contribution workflow, pinned tools, Dependabot | Done |
-| State locking in S3 ([ADR-0011](content/adr/0011-s3-native-state-locking.md)) | Planned |
-| CI with security checks | Planned |
+| State locking in S3 ([ADR-0011](content/adr/0011-s3-native-state-locking.md)) | Done |
+| CI checks: Terraform format and validate, Checkov, Trivy | Done |
+| CI plan on pull request, apply after merge | Planned |
 | Cluster, GitOps, observability, applications | Planned |
 
 ## Project history
@@ -45,7 +46,7 @@ Claude (Anthropic's AI assistant) implements; the author decides, reviews and mu
 | `content/adr/` | Architecture decision records |
 | `content/posts/` | Blog (German) |
 | `docs/` | Roadmap, shared building blocks and runbooks |
-| `tools/`, `tests/` | Repository checks and their tests |
+| `tools/`, `tests/` | Repository checks, pinned check tools and their tests |
 
 The layout grows with the MVP: `infra/hetzner/` for the cluster and `platform/` for GitOps follow in later stories. How work flows from an idea to a merged change is described in [CONTRIBUTING](CONTRIBUTING.md).
 

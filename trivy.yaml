@@ -1,0 +1,14 @@
+# Trivy scans the repository for secrets and for dependencies with known
+# vulnerabilities. Terraform policies are Checkov's job (.checkov.yaml).
+no-progress: true
+scan:
+  scanners:
+    - secret
+    - vuln
+  skip-dirs:
+    - themes
+    - .terraform
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
