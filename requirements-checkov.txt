@@ -1,0 +1,3 @@
+# Checkov runs in its own virtual environment (tools/install_tools.sh),
+# because its dependencies conflict with the test tools in requirements-dev.txt.
+checkov==3.4.5

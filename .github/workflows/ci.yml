@@ -1,8 +1,9 @@
 name: CI
 
 # Binding checks for every push and pull request. The job "Checks" runs the
-# same entry point as the local checks (tools/check.sh). Story 3 adds the
-# infrastructure checks (Terraform, Checkov, Trivy).
+# same entry point as the local checks (tools/check.sh): tool tests, Terraform
+# format and validate, Checkov and Trivy. The tools are installed in pinned,
+# checksum-verified versions (tools/install_tools.sh).
 
 on:
   push:
@@ -59,5 +60,9 @@ jobs:
           persist-credentials: false
       - name: Install pinned test tools
         run: python3 -m pip install --quiet -r requirements-dev.txt
+      - name: Install pinned infrastructure check tools
+        run: |
+          tools/install_tools.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run tools/check.sh
         run: tools/check.sh

@@ -14,8 +14,8 @@ Every story starts with a briefing and teach-back and ends with an architecture 
 | --- | --- | --- |
 | 1 | Reposition and open up | ADRs 0008–0011, README, roadmap, repository public |
 | 2 | Project setup | CLAUDE.md, CONTRIBUTING, folder layout, pinned tool versions, Dependabot |
-| 3 | CI with security checks | Format, validate, Checkov, plan on pull request, apply after merge; S3 state locking |
-| 4 | Cluster from code | Hetzner server with k3s via Terraform, create and destroy in one command each |
+| 3 | CI with security checks | Format, validate, Checkov, Trivy; S3 state locking |
+| 4 | Cluster from code | Hetzner server with k3s via Terraform, create and destroy in one command each; plan on pull request, apply after merge, with short-lived cloud credentials (OIDC) |
 | 5 | GitOps | Applications delivered from this repository |
 | 6 | Ingress and TLS | Public domain with certificates |
 | 7 | Applications | Placeholder service and the project blog on the cluster |

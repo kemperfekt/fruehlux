@@ -27,6 +27,7 @@ resource "aws_iam_policy" "terraform_state" {
 }
 
 resource "aws_iam_user_policy_attachment" "terraform_state" {
+  #checkov:skip=CKV_AWS_40:Dedicated technical IAM user per ADR-0007; replaced by an OIDC role when CI gets cloud credentials.
   user       = "github-actions-terraform"
   policy_arn = aws_iam_policy.terraform_state.arn
 }

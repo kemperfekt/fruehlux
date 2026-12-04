@@ -1,0 +1,10 @@
+# Checkov scans the Terraform code against security policies.
+# Accepted findings are skipped next to the resource with a reason
+# (#checkov:skip=<id>:<reason>), so that the decision is visible in the code.
+directory:
+  - infra
+framework:
+  - terraform
+compact: true
+quiet: true
+skip-download: true
