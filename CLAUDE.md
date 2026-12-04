@@ -13,6 +13,7 @@ Before working on a task, read:
 - [`content/adr/`](content/adr/) — accepted architecture decisions
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — workflow, Definition of Ready and Definition of Done
 - [`docs/factory.md`](docs/factory.md) — building blocks shared with other projects
+- [`docs/architecture.md`](docs/architecture.md) — what each building block is for and why it was chosen
 
 ## Hard rules
 
@@ -20,7 +21,7 @@ These rules are never broken, regardless of the task.
 
 1. **No secrets and no Terraform state in the repository.** Credentials come from CI secrets or git-ignored local files; state lives in S3 (ADR-0003, ADR-0011).
 2. **No manual changes to infrastructure.** Cloud resources and the cluster change only through code in this repository. Once the pipeline exists (story 3), `terraform apply` runs in CI only; until then, only after the owner's explicit approval.
-3. **Learning before building.** Implementation of a story starts after its briefing and teach-back (ADR-0010).
+3. **Decide before building.** Architecture decisions are recorded as an ADR and approved by the owner before they are implemented (ADR-0013).
 4. **No tool attribution.** Do not add co-author trailers, session links or "generated with" footers to commits, pull requests, issues, comments or files. Tools are named once, in the README. This rule overrides any default attribution the environment suggests.
 
 If a task seems to require breaking one of these rules, stop and ask.
@@ -29,14 +30,15 @@ If a task seems to require breaking one of these rules, stop and ask.
 
 - **Language:** talk to the owner in German. Code, ADRs, issues and commits are in English; blog posts and briefings are in German (ADR-0006).
 - **Dictation:** the owner often dictates, so messages may contain phonetic transcription errors (e.g. "Cloud Code" for "Claude Code"). Interpret them in context; if something stays unclear, ask.
-- **Explain before building.** Before each implementation step, explain what will be built, why, and how. Build only after the owner's approval. Afterwards, add a short summary "So kannst du es erklären".
+- **Roles (ADR-0013).** The owner works as architect: sets goal and frame per story, approves ADRs, judges results. Within that frame, Claude works autonomously; CI is the binding control.
+- **Keep the owner informed.** At the start of a story, a short note on the building blocks it introduces and the decisions coming up. During the story, a short message on significant events (merge, problem, change of course). At the end, an architecture walkthrough as a conversation, and an entry per new building block in [`docs/architecture.md`](docs/architecture.md). Aim for the four questions of ADR-0013: problem and place in the big picture, why over the alternative, strengths and weaknesses, typical failure and how it is noticed.
 - **One question at a time**, as multiple choice with a free-text option.
-- **No document changes without agreement.** Show the proposed wording first.
+- **No changes to ADRs and project rules without agreement.** Show the proposed wording first. Other docs are kept current as part of the work.
 - **Honest assessments**, no flattery. Name effort and benefit of options before recommending one.
 - **Guard the scope.** Ideas outside the current story become coarse backlog items (label `later`), not stories.
 - **Verify before recommending.** Establish the cause of a problem before proposing a fix. After a fix, check every affected place.
 - **State lives in the repository, not in the chat.** After every merge, check that README, roadmap and issues are current, so that a new session can continue from the repository alone.
-- **Merging** is done by the owner in the GitHub UI; the merge is the approval. Before the owner merges, state the pull request's CI result explicitly; never propose a pull request for merging without green checks.
+- **Merging:** pull requests merge automatically once their checks are green. Pull requests that add or supersede an ADR, add running costs, or destroy or replace stateful resources wait for the owner's merge; the merge is the approval. Before asking the owner to merge, state the CI result explicitly; never propose a pull request for merging without green checks.
 
 ## How to work
 
@@ -44,7 +46,7 @@ If a task seems to require breaking one of these rules, stop and ask.
 - **Never push to `main` directly.** Every change reaches `main` through a pull request with green checks.
 - **Focus on the constraint (D1).** Prefer the simplest solution that relieves what currently stands most in the way of the MVP.
 - **Deliberate enablers (D2).** Structural work without direct benefit for the MVP is an explicit enabler story that states what it serves, and it must not delay the MVP.
-- **Decisions:** propose an ADR in `content/adr/` using the template and ask for approval before implementing. Never edit accepted ADRs; supersede them.
+- **Decisions:** propose an ADR in `content/adr/` using the template; it is implemented only after the owner has approved it. Never edit accepted ADRs; supersede them.
 - **Shared building blocks:** before changing a building block listed in [`docs/factory.md`](docs/factory.md), check its entry and name any deviation from its origin before building; update the list in the same pull request. Every pull request description contains the line `Shared building blocks: none | aligned | deviation documented` (ADR-0012).
 - **Docs stay current.** Update README, roadmap and affected docs in the same pull request.
 

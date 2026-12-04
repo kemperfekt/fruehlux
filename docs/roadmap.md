@@ -2,7 +2,7 @@
 
 This roadmap replaces the Epic Map v2 of 2026-02-19 ([ADR-0008](../content/adr/0008-mvp-scope-and-public-visibility.md)). Target for the MVP: end of December 2026.
 
-Every story starts with a briefing and teach-back and ends with an architecture walkthrough ([ADR-0010](../content/adr/0010-learning-by-briefing-and-teach-back.md)).
+Every story starts from a goal and frame set by the owner, is delivered autonomously within that frame and ends with an architecture walkthrough ([ADR-0013](../content/adr/0013-owner-as-architect-agentic-delivery.md)).
 
 ## Done
 

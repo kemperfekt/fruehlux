@@ -35,7 +35,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 
 ## How it is built
 
-Claude (Anthropic's AI assistant) implements; the author decides, reviews and must be able to explain every part. Each step starts with a briefing on the technology and ends with an architecture walkthrough ([ADR-0010](content/adr/0010-learning-by-briefing-and-teach-back.md)). The learning path is documented in German in the blog under `content/posts/`.
+Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block. The learning path is documented in German in the blog under `content/posts/`.
 
 ## Repository layout
 
@@ -44,7 +44,7 @@ Claude (Anthropic's AI assistant) implements; the author decides, reviews and mu
 | `infra/aws-bootstrap/` | Terraform for the AWS foundation: state bucket and IAM |
 | `content/adr/` | Architecture decision records |
 | `content/posts/` | Blog (German) |
-| `docs/` | Roadmap, shared building blocks and runbooks |
+| `docs/` | Roadmap, architecture overview, shared building blocks and runbooks |
 | `tools/`, `tests/` | Repository checks and their tests |
 
 The layout grows with the MVP: `infra/hetzner/` for the cluster and `platform/` for GitOps follow in later stories. How work flows from an idea to a merged change is described in [CONTRIBUTING](CONTRIBUTING.md).
