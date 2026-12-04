@@ -36,6 +36,13 @@ unzip -o -q "$work/$tf_zip" terraform -d "$dest"
 echo "== Trivy $TRIVY_VERSION"
 trivy_tgz="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
 fetch_verified "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${trivy_tgz}" "$trivy_tgz" "$TRIVY_SHA256"
+# Cross-check: the release's own checksum file must list the pinned value too.
+curl -fsSL --retry 3 -o "$work/trivy_checksums.txt" \
+  "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_checksums.txt"
+if ! grep -qx "${TRIVY_SHA256}  ${trivy_tgz}" "$work/trivy_checksums.txt"; then
+  echo "::error::Pinned Trivy checksum is not listed in the release's checksum file" >&2
+  exit 1
+fi
 tar -xzf "$work/$trivy_tgz" -C "$dest" trivy
 
 echo "== Checkov"
