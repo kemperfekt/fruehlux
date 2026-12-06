@@ -36,3 +36,31 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** one scanner for secrets, dependencies and images, widely used and free; the alternative of separate tools per job adds more to maintain.
 - **Strengths and weaknesses:** a committed key fails the check before it is merged; the scanner itself is part of the supply chain: its GitHub Action was hijacked in March 2026, so it is installed from a pinned, checksum-verified release.
 - **What goes wrong:** a new vulnerability in a dependency turns a previously green check red without any code change; visible as a red check naming the package.
+
+## k3s on a Hetzner Cloud server
+
+- **Purpose:** the Kubernetes cluster on which the platform's applications run: one server with k3s, created and destroyed from `infra/hetzner` ([ADR-0009](../content/adr/0009-k3s-on-hetzner-cloud.md), [ADR-0015](../content/adr/0015-k3s-server-provisioning-and-access.md)).
+- **Why:** a permanently reachable cluster within budget; k3s is a complete Kubernetes in one binary. Own Terraform with cloud-init instead of a large community module, so that every line can be explained.
+- **Strengths and weaknesses:** about 17 EUR a month, created in minutes; one server means no high availability, and k3s upgrades are manual. Allowed server types are capped in code.
+- **What goes wrong:** the server type is sold out (apply fails with `resource_unavailable`), or a change to cloud-init would replace the server; both show up in the plan or the apply log.
+
+## Tailscale
+
+- **Purpose:** a private network between the owner's devices and the server, so that SSH and the Kubernetes API need no open port on the internet.
+- **Why:** an open SSH port is exposed to the whole internet; opening it per change slows every debugging session. Tailscale needs no inbound port and works from a phone.
+- **Strengths and weaknesses:** the firewall allows only ICMP; access is tied to the owner's identity. It adds a third provider and depends on Tailscale's coordination service.
+- **What goes wrong:** the server does not join the tailnet (expired key, failed boot); noticed as a missing device in the Tailscale admin console, fixed through the Hetzner web console or by recreating the server.
+
+## Plan and apply pipeline with short-lived credentials
+
+- **Purpose:** every change to the cluster's infrastructure is planned on the pull request and applied by CI after merge; nobody applies from a laptop ([ADR-0014](../content/adr/0014-ci-credentials-and-apply-pipeline.md)).
+- **Why:** the merge is the approval, and the plan shows what will change before it happens. AWS and Tailscale credentials are short-lived through OIDC instead of stored keys; pull request plans can only read.
+- **Strengths and weaknesses:** a branch, even with changed workflow code, cannot change infrastructure; write credentials exist only in the GitHub environment `production`, which only `main` may use. The Hetzner token is still a long-lived secret, because Hetzner offers no OIDC.
+- **What goes wrong:** an aborted run leaves a state lock (lock error in the next run, released with `terraform force-unlock`); a wrong branch rule on the environment would expose write credentials, so it is part of the setup checklist in the [runbook](runbooks/cluster.md).
+
+## Budget alarm
+
+- **Purpose:** an e-mail before running costs exceed the budget: 25 EUR a month at Hetzner, 5 USD at AWS.
+- **Why:** a forgotten or mis-sized resource should be noticed within days, not on the invoice.
+- **Strengths and weaknesses:** the AWS budget is code; the Hetzner alert is a console setting, because Hetzner offers no API for it. Both only warn, they do not stop anything.
+- **What goes wrong:** the alert address is outdated and nobody reads the e-mail; checked during the weekly summary.

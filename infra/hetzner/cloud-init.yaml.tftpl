@@ -1,0 +1,16 @@
+#cloud-config
+# Runs once at first boot (ADR-0015): join the tailnet first, so that the server
+# is reachable even if the k3s installation fails, then install k3s.
+package_update: true
+package_upgrade: true
+packages:
+  - unattended-upgrades
+
+runcmd:
+  # Tailscale from its official package repository; Tailscale SSH replaces sshd.
+  - curl -fsSL https://tailscale.com/install.sh | sh
+  - tailscale up --auth-key='${tailscale_authkey}' --hostname='${hostname}' --ssh
+  - systemctl disable --now ssh.socket ssh.service
+  # k3s in a pinned version; the install script verifies the binary's checksum.
+  # The API server certificate also covers the server's tailnet name.
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' sh -s - server --tls-san '${hostname}' --write-kubeconfig-mode 0600
