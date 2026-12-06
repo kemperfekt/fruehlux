@@ -18,8 +18,9 @@ Story 4 creates the first infrastructure that CI changes: a Hetzner Cloud server
 
 - **AWS**, for the Terraform state in S3 and its lock file (ADR-0003, ADR-0011).
 - **Hetzner Cloud**, for the server itself.
+- **Tailscale**, to create the key with which the server joins the private network (ADR-0015).
 
-GitHub Actions can obtain short-lived AWS credentials through OpenID Connect (OIDC): GitHub signs a token for each run, and AWS exchanges it for a role session of about an hour. Hetzner Cloud has no such mechanism; it only offers long-lived API tokens per project, either read-only or read-write.
+GitHub Actions can obtain short-lived AWS credentials through OpenID Connect (OIDC): GitHub signs a token for each run, and AWS exchanges it for a role session of about an hour. Hetzner Cloud has no such mechanism; it only offers long-lived API tokens per project, either read-only or read-write. Tailscale offers OAuth clients with scopes, also long-lived.
 
 Pull request plans run the code of the branch, which may come from a development session. Whatever credentials the plan job has, a branch can in principle use them.
 
@@ -33,6 +34,7 @@ An AWS access key of the existing IAM user `github-actions-terraform` and one re
 ### Option B – OIDC for AWS, separate tokens for plan and apply
 - **AWS:** an OIDC identity provider and two IAM roles. The *plan* role may read the state and write only the lock file. The *apply* role may also write the state, and can be assumed only from runs on `main` in the GitHub environment `production`.
 - **Hetzner:** a read-only token for plans and a read-write token stored only in the environment `production`, which only runs on `main` can use.
+- **Tailscale:** the same split with two OAuth clients, one that may only read keys and one that may create them.
 - **Pipeline:** the workflow *Terraform* plans on every pull request and shows the plan in the job summary; after merge it plans again and applies that plan on `main`. A separate workflow *Destroy cluster* is started by hand, requires typing the stack name and runs in `production`.
 
 No long-lived AWS key exists anymore. A branch can read infrastructure but cannot change it. Costs more setup: an OIDC provider, two roles, a GitHub environment and two Hetzner tokens.
@@ -46,7 +48,7 @@ As B, plus a required reviewer on the environment `production`. Every apply wait
 
 **Chosen option:** Option B – OIDC for AWS, separate tokens for plan and apply
 
-The decisive criterion is that development sessions, and the branches they push, never hold credentials that can change infrastructure. Option B achieves this with the least standing access: AWS credentials live for one run, and the only long-lived write credential, the Hetzner read-write token, is bound to `main`.
+The decisive criterion is that development sessions, and the branches they push, never hold credentials that can change infrastructure. Option B achieves this with the least standing access: AWS credentials live for one run, and the only long-lived write credentials, the Hetzner read-write token and the Tailscale OAuth client that may create keys, are bound to `main`.
 
 Details:
 
@@ -66,7 +68,7 @@ Details:
 - Create and destroy each start from one action: a merge, or the destroy workflow.
 
 **Negative / Trade-offs:**
-- Two kinds of credentials for two providers; the Hetzner tokens must be rotated by hand.
+- Different kinds of credentials for three providers; Hetzner tokens and Tailscale OAuth clients must be rotated by hand.
 - The bootstrap stack is applied by the owner outside CI.
 - The state, which pull request plans can read, must not contain secrets. Story 4 keeps secrets out of Terraform (ADR-0015).
 
