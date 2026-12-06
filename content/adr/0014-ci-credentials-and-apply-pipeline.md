@@ -52,7 +52,7 @@ The decisive criterion is that development sessions, and the branches they push,
 
 Details:
 
-- The OIDC provider and both roles are added to `infra/aws-bootstrap`. That stack manages IAM and stays outside CI: CI must not be able to change its own permissions. The owner applies it with the IAM profile of ADR-0007, as a documented exception to "apply only in CI". It changes rarely.
+- The OIDC provider and both roles are added to `infra/aws-bootstrap`. That stack manages IAM and stays outside CI: CI must not be able to change its own permissions. It is applied through a separate workflow *AWS bootstrap* that the owner starts by hand, with a temporary access key of the IAM user `fruehlux-iam-terraform` (ADR-0007) stored as a secret only for that run and deleted right after. This is a documented exception to "apply only with short-lived credentials"; the stack changes rarely, and the run stays visible in the workflow log.
 - The old access key of `github-actions-terraform` is deactivated once the OIDC roles work; the IAM user is removed in a later cleanup.
 - Pull request plans of a stack whose state does not exist yet show the full creation.
 - `terraform plan` and `apply` use the pinned Terraform version from `tools/tool-versions.env`, installed with the existing checksum check.
