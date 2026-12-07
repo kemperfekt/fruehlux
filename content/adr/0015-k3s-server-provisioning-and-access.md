@@ -1,12 +1,12 @@
 ---
 title: "ADR-0015: Provision the k3s server with cloud-init and reach it through Tailscale"
 date: 2026-12-06
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0015 – Provision the k3s server with cloud-init and reach it through Tailscale
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-06
 **Author:** kemperfekt
 

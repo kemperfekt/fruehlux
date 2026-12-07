@@ -28,10 +28,7 @@ fetch_verified() { # url file expected-sha256
   fi
 }
 
-echo "== Terraform $TERRAFORM_VERSION"
-tf_zip="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
-fetch_verified "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${tf_zip}" "$tf_zip" "$TERRAFORM_SHA256"
-unzip -o -q "$work/$tf_zip" terraform -d "$dest"
+tools/install_terraform.sh "$dest"
 
 echo "== Trivy $TRIVY_VERSION"
 trivy_tgz="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"

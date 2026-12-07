@@ -1,12 +1,12 @@
 ---
 title: "ADR-0014: Short-lived CI credentials and an apply pipeline for Terraform"
 date: 2026-12-06
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0014 – Short-lived CI credentials and an apply pipeline for Terraform
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-06
 **Author:** kemperfekt
 

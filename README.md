@@ -26,8 +26,9 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | Project setup: working agreement, contribution workflow, pinned tools, Dependabot | Done |
 | State locking in S3 ([ADR-0011](content/adr/0011-s3-native-state-locking.md)) | Done |
 | CI checks: Terraform format and validate, Checkov, Trivy | Done |
-| CI plan on pull request, apply after merge | Planned |
-| Cluster, GitOps, observability, applications | Planned |
+| CI plan on pull request, apply after merge, short-lived credentials ([ADR-0014](content/adr/0014-ci-credentials-and-apply-pipeline.md)) | Built, setup pending |
+| Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](content/adr/0015-k3s-server-provisioning-and-access.md)) | Built, setup pending |
+| GitOps, observability, applications | Planned |
 
 ## Project history
 
@@ -42,17 +43,18 @@ Claude (Anthropic's AI assistant) implements; the author works as architect: set
 
 | Path | Content |
 | --- | --- |
-| `infra/aws-bootstrap/` | Terraform for the AWS foundation: state bucket and IAM |
+| `infra/aws-bootstrap/` | Terraform for the AWS foundation: state bucket, IAM, OIDC roles for CI, budget |
+| `infra/hetzner/` | Terraform for the cluster: server with k3s, firewall, Tailscale key |
 | `content/adr/` | Architecture decision records |
 | `content/posts/` | Blog (German) |
 | `docs/` | Roadmap, architecture overview, shared building blocks and runbooks |
 | `tools/`, `tests/` | Repository checks, pinned check tools and their tests |
 
-The layout grows with the MVP: `infra/hetzner/` for the cluster and `platform/` for GitOps follow in later stories. How work flows from an idea to a merged change is described in [CONTRIBUTING](CONTRIBUTING.md).
+The layout grows with the MVP: `platform/` for GitOps follows in a later story. How work flows from an idea to a merged change is described in [CONTRIBUTING](CONTRIBUTING.md).
 
 ## Costs
 
-The cluster runs on one Hetzner Cloud server at about 10–12 EUR a month; the AWS foundation costs a few cents.
+The cluster runs on one Hetzner Cloud server at about 17 EUR a month (CPX22, prices of December 2026, excluding VAT); the AWS foundation costs a few cents. Tailscale is used on its free plan. Budget alarms warn at 25 EUR (Hetzner) and 5 USD (AWS).
 
 ## License
 

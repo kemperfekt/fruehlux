@@ -1,0 +1,68 @@
+name: AWS bootstrap
+
+# Applies infra/aws-bootstrap (state bucket, IAM, OIDC roles, budget). Started
+# by hand only, with a temporary access key of the IAM user
+# fruehlux-iam-terraform (ADR-0007) that the owner stores as a secret of the
+# environment "bootstrap" for this run and deletes right after (ADR-0014).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: plan shows the changes, apply makes them
+        required: true
+        default: plan
+        type: choice
+        options: [plan, apply]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-aws-bootstrap
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  bootstrap:
+    name: Bootstrap
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: bootstrap
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_BOOTSTRAP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_BOOTSTRAP_SECRET_ACCESS_KEY }}
+      AWS_REGION: eu-central-1
+      TF_VAR_budget_email: ${{ secrets.BUDGET_EMAIL }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install pinned Terraform
+        run: |
+          tools/install_terraform.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Terraform ${{ inputs.mode }}
+        working-directory: infra/aws-bootstrap
+        run: |
+          terraform init -no-color
+          terraform plan -no-color -lock-timeout=2m -out=tfplan
+          {
+            echo "## Terraform plan (infra/aws-bootstrap)"
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$MODE" = "apply" ]; then
+            terraform apply -no-color -lock-timeout=2m tfplan
+            {
+              echo "## Outputs"
+              echo '```'
+              terraform output -no-color
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
