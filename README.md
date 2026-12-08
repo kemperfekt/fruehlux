@@ -26,8 +26,8 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | Project setup: working agreement, contribution workflow, pinned tools, Dependabot | Done |
 | State locking in S3 ([ADR-0011](content/adr/0011-s3-native-state-locking.md)) | Done |
 | CI checks: Terraform format and validate, Checkov, Trivy | Done |
-| CI plan on pull request, apply after merge, short-lived credentials ([ADR-0014](content/adr/0014-ci-credentials-and-apply-pipeline.md)) | Built, setup pending |
-| Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](content/adr/0015-k3s-server-provisioning-and-access.md)) | Built, setup pending |
+| CI plan on pull request, apply after merge, short-lived credentials ([ADR-0014](content/adr/0014-ci-credentials-and-apply-pipeline.md)) | Done |
+| Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](content/adr/0015-k3s-server-provisioning-and-access.md)) | Done, running since 2026-12-08 |
 | GitOps, observability, applications | Planned |
 
 ## Project history
