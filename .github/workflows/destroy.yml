@@ -34,6 +34,7 @@ jobs:
     env:
       HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
       TAILSCALE_OAUTH_CLIENT_ID: ${{ vars.TAILSCALE_APPLY_CLIENT_ID }}
+      TAILSCALE_AUDIENCE: api.tailscale.com/${{ vars.TAILSCALE_APPLY_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
