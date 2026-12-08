@@ -40,6 +40,9 @@ Done by the owner in the web consoles; none of these values is committed. Variab
      - Plan: subject `repo:kemperfekt@206081446/fruehlux@1481849521:pull_request`, scope *Auth keys: read*. Client ID into repository variable `TAILSCALE_PLAN_CLIENT_ID`.
      - Apply: subject `repo:kemperfekt@206081446/fruehlux@1481849521:environment:production`, scope *Auth keys: write*, tag `tag:fruehlux`. Client ID into repository variable `TAILSCALE_APPLY_CLIENT_ID`.
 5. **First apply:** run *Actions → Terraform* on `main` by hand. About two minutes after it finishes, the server `fruehlux-k3s` appears in the Tailscale admin console.
+6. **Check:** in the Tailscale admin console, *Machines → fruehlux-k3s → SSH to machine* as `root`, then `kubectl get nodes`. First done on 2026-12-08: one node `Ready`, role `control-plane`, version `v1.37.3+k3s1`.
+
+Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights for the OIDC provider and the budget (now step 2), GitHub issues OIDC subjects with immutable IDs for repositories created after mid-July 2026, and the Tailscale provider needs the audience `api.tailscale.com/<client ID>` with workload identity federation (set in the workflows). If a subject changes, update both the AWS roles (rerun *AWS bootstrap*) and the Tailscale trust credentials.
 
 ## Reaching the cluster
 
@@ -68,3 +71,4 @@ Done by the owner in the web consoles; none of these values is committed. Variab
 | Server missing in Tailscale | Auth key expired before first boot, or cloud-init failed | Check the log with the Hetzner console (`/var/log/cloud-init-output.log`), or destroy and recreate |
 | Job *Plan* says credentials are not set up | Setup above incomplete | Finish the one-time setup |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` | OIDC subject in the trust policy does not match the token, e.g. old format `repo:owner/repo` instead of `repo:owner@id/repo@id` | Compare with the subject format above; the same applies to the Tailscale trust credentials |
+| `Provider credentials error: one of 'oauth_client_secret', 'identity_token', or 'audience' are mandatory` | Tailscale provider runs without the audience for the GitHub OIDC token | Set `TAILSCALE_AUDIENCE` to `api.tailscale.com/<client ID>` in the workflow |
