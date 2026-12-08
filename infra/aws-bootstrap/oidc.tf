@@ -2,7 +2,11 @@
 # OIDC token per run; AWS exchanges it for a role session of at most an hour.
 
 locals {
-  github_repo   = "kemperfekt/fruehlux"
+  # Repositories created after 2026-07-15 get OIDC subjects with immutable
+  # owner and repository IDs ("owner@id/repo@id"); this repository was created
+  # on 2026-12-03. IDs survive renames, so a renamed or recreated repository
+  # with the same name cannot assume the roles.
+  github_repo   = "kemperfekt@206081446/fruehlux@1481849521"
   state_bucket  = aws_s3_bucket.terraform_state.arn
   hetzner_state = "${aws_s3_bucket.terraform_state.arn}/hetzner/terraform.tfstate"
 }
