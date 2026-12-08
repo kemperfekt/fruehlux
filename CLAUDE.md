@@ -51,6 +51,13 @@ If a task seems to require breaking one of these rules, stop and ask.
 - **Shared building blocks:** before changing a building block listed in [`docs/factory.md`](docs/factory.md), check its entry and name any deviation from its origin before building; update the list in the same pull request. Every pull request description contains the line `Shared building blocks: none | aligned | deviation documented` (ADR-0012).
 - **Docs stay current.** Update README, roadmap and affected docs in the same pull request.
 
+## Keeping sessions small
+
+- One session per phase and issue. At the end of a session, write a short handover in the issue: state, next step, open questions.
+- Read selectively: this file, the issue and the files it touches; further documents only when the task needs them.
+- Test in stages: the affected tests while working, `tools/check.sh` once before pushing.
+- A separate review session runs only for pull requests that report a raised risk or wait for the owner's merge.
+
 ## Conventions
 
 - **Commits and pull request titles:** [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat: add k3s server`, `docs: add ADR-0012`.
