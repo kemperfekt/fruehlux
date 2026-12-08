@@ -1,0 +1,35 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge for Dependabot pull requests with patch and minor
+# updates (ADR-0016); the merge happens only once the required checks are
+# green. Major updates wait for a decision. Terraform updates (group
+# "terraform") are left out: a merge made with GITHUB_TOKEN starts no workflow
+# on main, so the apply after a provider update would not run.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    name: Auto-merge
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read update metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Turn on auto-merge
+        if: >-
+          steps.meta.outputs.dependency-group != 'terraform' &&
+          (steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+           steps.meta.outputs.update-type == 'version-update:semver-minor')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

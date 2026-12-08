@@ -17,7 +17,8 @@ fruehlux shares some building blocks with other projects by the same author ([AD
 | Single check entry point | `tools/check.sh` | fruehlux | – | New in fruehlux; local checks, pre-commit and CI call the same script. Also used in DogBot (Python checks instead of Terraform). Candidate for Klarflux. |
 | Pinned, checksum-verified check tools | `tools/install_tools.sh`, `tools/install_terraform.sh`, `tools/tool-versions.env`, `requirements-checkov.txt` | fruehlux | – | New in fruehlux; binaries are downloaded only with a matching pinned SHA-256, Trivy without its GitHub Action. `install_terraform.sh` installs Terraform alone for the deploy workflows. Candidate for Klarflux once it scans infrastructure. |
 | Local hooks | `.pre-commit-config.yaml` | Klarflux | adapted | Hooks call `tools/check.sh` instead of single tools; no personal data scan. |
-| Dependency updates | `.github/dependabot.yml` | Klarflux | adapted | Ecosystems are project-specific: GitHub Actions, Terraform, devcontainer, Python test tools. |
+| Dependency updates | `.github/dependabot.yml`, `.github/workflows/dependabot-auto-merge.yml` | Klarflux, ADR-0016 | adapted | Ecosystems are project-specific: GitHub Actions, Terraform, devcontainer, Python test tools. Grouped weekly per ecosystem; patch and minor updates merge automatically on green checks, except Terraform, whose merge must start the apply on `main`. |
+| Actions pinned to commit SHAs, minimal workflow permissions | `.github/workflows/*.yml`, `tools/check_action_pins.py`, `tests/test_action_pins.py`, `tools/check.sh` | ADR-0016 | – | New baseline item; `tools/check_action_pins.py` enforces the pins in CI. Checkouts do not persist credentials. |
 | Branch protection ruleset | `.github/rulesets/protect-main.json`, `.github/rulesets/README.md` | Klarflux | adapted | Required checks use the fruehlux CI job names *Checks* and *Commit hygiene*; Klarflux keeps its ruleset only in the GitHub settings. |
 
 ## Other users
