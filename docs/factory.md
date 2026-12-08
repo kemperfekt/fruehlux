@@ -8,14 +8,18 @@ fruehlux shares some building blocks with other projects by the same author ([AD
 | --- | --- | --- | --- | --- |
 | No tool attribution, commit identity | `CLAUDE.md` (rules), `.claude/settings.json` | Klarflux | same | – |
 | Commit hygiene check | `tools/check_commit_hygiene.py`, `tests/test_commit_hygiene.py` | Klarflux | same | Docstring without a reference to a Klarflux principle |
-| Removal of tool attribution | `tools/strip_attribution.py`, `tests/test_strip_attribution.py`, `.github/workflows/strip-attribution.yml` | Klarflux | adapted | Docstring without a reference to a Klarflux principle; also removes the leading "requested by" header with a project thread link. Also used in DogBot. To flow back to Klarflux. |
+| Removal of tool attribution | `tools/strip_attribution.py`, `tests/test_strip_attribution.py`, `.github/workflows/strip-attribution.yml` | Klarflux | adapted | Docstring without a reference to a Klarflux principle; also removes the leading "requested by" header with a project thread link. To flow back to Klarflux. |
 | Commit hygiene CI job | `.github/workflows/ci.yml`, job *Commit hygiene* | Klarflux | adapted | Hardened: the commit range is passed through an environment variable and checkout credentials are not persisted. To flow back to Klarflux when a Klarflux story touches its CI. |
 | Pull request title check | `tools/check_pr_title.py`, `tests/test_pr_title.py`, CI job *Commit hygiene* | Klarflux | same | – |
 | Working agreement and hard rules | `CLAUDE.md` | Klarflux | adapted | Hard rules and reading list are project-specific; the working agreement leaves out Klarflux-only items (hypotheses, changelog). |
 | Delivery principles D1 and D2 | `CLAUDE.md` | Klarflux | adapted | Short form in `CLAUDE.md`; Klarflux keeps them in its principles document. |
 | Workflow, Definition of Ready and Definition of Done | `CONTRIBUTING.md` | Klarflux | adapted | Ready includes approved ADRs and accepted running costs; Done includes create and destroy from code, the architecture overview entry and the walkthrough; automatic merge on green checks except for ADRs, running costs, destructive changes and reported risks; no changelog or versioning. |
-| Single check entry point | `tools/check.sh` | fruehlux | – | New in fruehlux; local checks, pre-commit and CI call the same script. Candidate for Klarflux. |
+| Single check entry point | `tools/check.sh` | fruehlux | – | New in fruehlux; local checks, pre-commit and CI call the same script. Also used in DogBot (Python checks instead of Terraform). Candidate for Klarflux. |
 | Pinned, checksum-verified check tools | `tools/install_tools.sh`, `tools/install_terraform.sh`, `tools/tool-versions.env`, `requirements-checkov.txt` | fruehlux | – | New in fruehlux; binaries are downloaded only with a matching pinned SHA-256, Trivy without its GitHub Action. `install_terraform.sh` installs Terraform alone for the deploy workflows. Candidate for Klarflux once it scans infrastructure. |
 | Local hooks | `.pre-commit-config.yaml` | Klarflux | adapted | Hooks call `tools/check.sh` instead of single tools; no personal data scan. |
 | Dependency updates | `.github/dependabot.yml` | Klarflux | adapted | Ecosystems are project-specific: GitHub Actions, Terraform, devcontainer, Python test tools. |
 | Branch protection ruleset | `.github/rulesets/protect-main.json`, `.github/rulesets/README.md` | Klarflux | adapted | Required checks use the fruehlux CI job names *Checks* and *Commit hygiene*; Klarflux keeps its ruleset only in the GitHub settings. |
+
+## Other users
+
+[DogBot](https://github.com/kemperfekt/dogbot) uses the attribution rules, the commit hygiene check and CI job, the removal of tool attribution, the pull request title check, the single check entry point and the local hooks in the fruehlux form, and Klarflux's secret scan and Dependabot setup. It keeps its own list in `docs/factory.md`; a change to one of these blocks here is checked against that list too.
