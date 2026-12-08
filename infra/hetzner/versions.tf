@@ -19,5 +19,7 @@ provider "hcloud" {}
 
 # Authenticated through workload identity federation: the provider exchanges
 # the GitHub Actions OIDC token for a short-lived Tailscale token.
-# TAILSCALE_OAUTH_CLIENT_ID is the federated identity's client ID, not a secret.
+# TAILSCALE_OAUTH_CLIENT_ID is the federated identity's client ID, not a secret;
+# TAILSCALE_AUDIENCE (api.tailscale.com/<client ID>) makes the provider request
+# a GitHub token for that audience. Both are set by the workflows.
 provider "tailscale" {}
