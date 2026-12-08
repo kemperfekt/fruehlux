@@ -1,12 +1,12 @@
 ---
 title: "ADR-0016: A shared quality baseline across projects"
 date: 2026-12-08
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0016 – A shared quality baseline across projects
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-08
 **Author:** kemperfekt
 

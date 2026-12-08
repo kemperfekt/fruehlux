@@ -35,6 +35,9 @@ if [ -n "$range" ]; then
   python3 tools/check_commit_hygiene.py "$range"
 fi
 
+echo "== GitHub Actions pinned to commit SHAs"
+python3 tools/check_action_pins.py
+
 if need terraform; then
   echo "== Terraform format"
   terraform fmt -check -recursive -diff infra

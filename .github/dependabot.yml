@@ -1,3 +1,6 @@
+# Weekly updates, one grouped pull request per ecosystem (ADR-0016). Patch and
+# minor updates merge automatically on green checks, except Terraform
+# (.github/workflows/dependabot-auto-merge.yml).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -6,20 +9,21 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   - package-ecosystem: terraform
-    directory: /infra/aws-bootstrap
+    directories:
+      - /infra/aws-bootstrap
+      - /infra/hetzner
     schedule:
       interval: weekly
     commit-message:
       prefix: build
-
-  - package-ecosystem: terraform
-    directory: /infra/hetzner
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
+    groups:
+      terraform:
+        patterns: ["*"]
 
   - package-ecosystem: devcontainers
     directory: /
@@ -27,6 +31,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    groups:
+      devcontainers:
+        patterns: ["*"]
 
   - package-ecosystem: pip
     directory: /
@@ -34,3 +41,6 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    groups:
+      pip:
+        patterns: ["*"]
