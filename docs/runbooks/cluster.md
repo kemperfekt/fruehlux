@@ -10,6 +10,12 @@ Done by the owner in the web consoles; none of these values is committed. Variab
    - `production`: *Deployment branches and tags* → *Selected branches* → `main` only. This rule is what keeps write credentials away from branches.
    - `bootstrap`: same rule, `main` only.
 2. **AWS bootstrap** (OIDC roles and budget, once):
+   - The IAM user `fruehlux-iam-terraform` needs, besides its IAM policy rights from ADR-0007, the inline policy `fruehlux-bootstrap-oidc-budget` (set by hand on 2026-12-08; inline policies of a user share a limit of 2,048 characters, hence the compact form):
+
+     ```json
+     {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:*OpenIDConnectProvider*"],"Resource":"arn:aws:iam::033225839513:oidc-provider/token.actions.githubusercontent.com"},{"Effect":"Allow","Action":["iam:CreateRole","iam:GetRole","iam:DeleteRole","iam:UpdateRole","iam:UpdateAssumeRolePolicy","iam:TagRole","iam:UntagRole","iam:PutRolePolicy","iam:GetRolePolicy","iam:DeleteRolePolicy","iam:ListRolePolicies","iam:ListAttachedRolePolicies","iam:ListInstanceProfilesForRole"],"Resource":"arn:aws:iam::033225839513:role/fruehlux-terraform-*"},{"Effect":"Allow","Action":["budgets:*"],"Resource":"arn:aws:budgets::033225839513:budget/fruehlux-monthly"}]}
+     ```
+
    - In the AWS console, create an access key for the IAM user `fruehlux-iam-terraform`.
    - Store it in the environment `bootstrap` as secrets `AWS_BOOTSTRAP_ACCESS_KEY_ID` and `AWS_BOOTSTRAP_SECRET_ACCESS_KEY`, and the alert address as secret `BUDGET_EMAIL`.
    - Run *Actions → AWS bootstrap* with mode `plan`, check the summary, then run it with mode `apply`.
@@ -31,8 +37,8 @@ Done by the owner in the web consoles; none of these values is committed. Variab
 
      If the policy no longer allows all traffic, also grant `autogroup:admin` access to `tag:fruehlux`.
    - In *Trust credentials*, create two OpenID Connect credentials with issuer `https://token.actions.githubusercontent.com`:
-     - Plan: subject `repo:kemperfekt/fruehlux:pull_request`, scope *Auth keys: read*. Client ID into repository variable `TAILSCALE_PLAN_CLIENT_ID`.
-     - Apply: subject `repo:kemperfekt/fruehlux:environment:production`, scope *Auth keys: write*, tag `tag:fruehlux`. Client ID into repository variable `TAILSCALE_APPLY_CLIENT_ID`.
+     - Plan: subject `repo:kemperfekt@206081446/fruehlux@1481849521:pull_request`, scope *Auth keys: read*. Client ID into repository variable `TAILSCALE_PLAN_CLIENT_ID`.
+     - Apply: subject `repo:kemperfekt@206081446/fruehlux@1481849521:environment:production`, scope *Auth keys: write*, tag `tag:fruehlux`. Client ID into repository variable `TAILSCALE_APPLY_CLIENT_ID`.
 5. **First apply:** run *Actions → Terraform* on `main` by hand. About two minutes after it finishes, the server `fruehlux-k3s` appears in the Tailscale admin console.
 
 ## Reaching the cluster
@@ -61,3 +67,4 @@ Done by the owner in the web consoles; none of these values is committed. Variab
 | Plan or apply fails with a lock error | An aborted run left the S3 lock file | Make sure no run is active, then `terraform force-unlock <id>` in a run with the apply role |
 | Server missing in Tailscale | Auth key expired before first boot, or cloud-init failed | Check the log with the Hetzner console (`/var/log/cloud-init-output.log`), or destroy and recreate |
 | Job *Plan* says credentials are not set up | Setup above incomplete | Finish the one-time setup |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | OIDC subject in the trust policy does not match the token, e.g. old format `repo:owner/repo` instead of `repo:owner@id/repo@id` | Compare with the subject format above; the same applies to the Tailscale trust credentials |
