@@ -44,6 +44,8 @@ Done by the owner in the web consoles; none of these values is committed. Variab
 
 Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights for the OIDC provider and the budget (now step 2), GitHub issues OIDC subjects with immutable IDs for repositories created after mid-July 2026, and the Tailscale provider needs the audience `api.tailscale.com/<client ID>` with workload identity federation (set in the workflows). If a subject changes, update both the AWS roles (rerun *AWS bootstrap*) and the Tailscale trust credentials.
 
+**Account rename kemperfekt → philippkemper (#29).** The owner name is part of every OIDC subject. Before the rename, the AWS roles trust both names (rerun *AWS bootstrap* with the code from #29). Tailscale trust credentials hold one subject each, so they are edited right after the rename: replace `kemperfekt@` with `philippkemper@` in both subjects; the client IDs stay. Terraform runs only on pull requests and merges that touch `infra/hetzner/`, so no run falls into the gap if nothing is merged in between. Afterwards remove `kemperfekt` from `github_owners` in `infra/aws-bootstrap/oidc.tf` and rerun *AWS bootstrap*.
+
 ## Reaching the cluster
 
 - Shell: `tailscale ssh root@fruehlux-k3s` from a device in the tailnet (the Tailscale app on a phone has an SSH client too).
