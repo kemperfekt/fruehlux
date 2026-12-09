@@ -9,6 +9,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - network-policy.yaml
+  - secret.sops.yaml
 images:
   - name: ghcr.io/kemperfekt/dogbot
     newTag: none
