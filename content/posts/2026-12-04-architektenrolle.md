@@ -7,12 +7,8 @@ tags: ["fruehlux", "arbeitsweise", "architektur", "agentic-engineering"]
 
 ## Wie ich bisher gearbeitet habe
 
-In meiner beruflichen Laufbahn war ich nie derjenige, der den Code schreibt. Meine
-Arbeit war, Anforderungen zu verstehen, sie in Spezifikationen zu übersetzen und
-Lösungen auf einer höheren Ebene zu entwerfen.
-
-In fruehlux habe ich trotzdem eine andere Rolle gespielt: die eines
-Full-Stack-Entwicklers im Dialog. Bevor ich eine Technologie eingesetzt habe, wollte
+In fruehlux habe ich bisher die Rolle eines Full-Stack-Entwicklers im Dialog
+gespielt. Bevor ich eine Technologie eingesetzt habe, wollte
 ich sie komplett verstanden haben. Jeden Umsetzungsschritt habe ich mit Claude
 besprochen, jeden Pull Request selbst gelesen und gemergt. So ist das Fundament
 entstanden, und ich habe viel dabei gelernt.
@@ -34,8 +30,7 @@ Deshalb arbeite ich ab jetzt wie ein Architekt mit eigenem Entwicklungsteam, und
 Team sind KI-Agenten. Ich entscheide, was gebaut wird und warum. Ich setze pro Story Ziel
 und Rahmen. Und ich beurteile die Ergebnisse. Wie gebaut wird, entscheiden die Agenten.
 Für diese Arbeitsweise gibt es seit diesem Jahr einen Namen: Agentic Engineering. Für mich
-ist es eine Mischung aus Architekt, Product Owner und Entwicklungsleiter, und damit genau
-das, was ich beruflich immer gemacht habe.
+ist es eine Mischung aus Architekt, Product Owner und Entwicklungsleiter.
 
 Festgehalten ist das in
 [ADR-0013](https://github.com/kemperfekt/fruehlux/blob/main/content/adr/0013-owner-as-architect-agentic-delivery.md).
