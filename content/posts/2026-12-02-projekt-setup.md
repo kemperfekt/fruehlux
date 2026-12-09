@@ -34,7 +34,7 @@ gemeinsamer Baustein meiner eigenen kleinen „Software Factory“.
 - **Ordnerstruktur:** Der Terraform-Code für das AWS-Fundament liegt jetzt in
   `infra/aws-bootstrap/`. Der Cluster bekommt später einen eigenen Ordner.
 
-## So kannst du es erklären
+## Warum ich es so aufgebaut habe
 
 Regeln, die nur im Chat stehen, gehen verloren. Deshalb stehen sie im Repository,
 und die CI prüft, was sich prüfen lässt. Alle Prüfungen haben einen Einstiegspunkt,

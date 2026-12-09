@@ -43,7 +43,7 @@ A story is done when:
 - [ ] README, roadmap and affected docs are updated.
 - [ ] [`docs/factory.md`](docs/factory.md) is updated if a shared building block changed.
 - [ ] [`docs/architecture.md`](docs/architecture.md) has an entry for each new building block.
-- [ ] The architecture walkthrough has taken place and is written as a German blog post with a short "So kannst du es erklären".
+- [ ] The architecture walkthrough has taken place, and a short German blog post reports on the story in the owner's own words (first person, not addressed to the reader).
 
 ## Local development
 
