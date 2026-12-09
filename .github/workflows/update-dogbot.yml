@@ -3,8 +3,8 @@ name: Update DogBot image
 # Every 15 minutes: if GitHub Container Registry has a newer DogBot image than
 # apps/dogbot, the fruehlux-bot app opens a pull request that bumps the tag; it
 # merges automatically once CI is green, and Flux deploys it (ADR-0017).
-# Reading the private package needs read access for this repository in the
-# package's settings; DogBot's CI never writes to this repository.
+# The DogBot image is public, so reading its tags needs no token; DogBot's CI
+# never writes to this repository.
 
 on:
   schedule:
