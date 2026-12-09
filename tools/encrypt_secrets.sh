@@ -34,6 +34,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: dogbot
+  namespace: dogbot
 type: Opaque
 stringData:
   OPENAI_API_KEY: "$OPENAI_API_KEY"
@@ -48,6 +49,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: ghcr-pull
+  namespace: dogbot
 type: kubernetes.io/dockerconfigjson
 stringData:
   .dockerconfigjson: '{"auths":{"ghcr.io":{"auth":"$auth"}}}'
