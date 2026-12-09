@@ -10,12 +10,13 @@ How applications reach the cluster ([ADR-0017](../../content/adr/0017-gitops-wit
 4. **Public age key:** `tailscale ssh root@fruehlux-k3s cat /etc/fruehlux-age-recipient`, value into repository variable `SOPS_AGE_RECIPIENT`.
 5. **Plain values** as secrets of the environment `production`: `OPENAI_API_KEY`, and, only once a private DogBot image exists, `GHCR_PULL_TOKEN` (classic personal access token with only `read:packages`, with an expiry date). Without it no pull secret is written, which is right for a public image. `OPENAI_API_KEY` is a key of its own for the cluster, separate from the key DogBot uses for development and evaluation (owner decision of 2026-12-09), so costs are visible per key and either can be revoked alone.
 6. **Encrypt:** run *Actions → Encrypt secrets*; its pull request merges automatically on green checks.
-7. **Registry access for the update job:** in the DogBot package settings on GitHub (*Package settings → Manage Actions access*), add `fruehlux` with role *Read*. Possible once DogBot has pushed its first image.
+7. **Registry access:** the DogBot image is public (dogbot Q1, changed 2026-12-09), so neither the update job nor the cluster needs a token. If it ever becomes private: add `fruehlux` with role *Read* under *Package settings → Manage Actions access*, store `GHCR_PULL_TOKEN`, run *Encrypt secrets* and add `imagePullSecrets: [{name: ghcr-pull}]` to the deployment.
 
 ## Daily operation
 
 - **New DogBot version:** nothing to do. *Update DogBot image* runs every 15 minutes and opens a pull request that merges on green checks; Flux deploys it within a minute.
 - **Roll back:** revert the bump pull request.
+- **Check DogBot before story 6:** `tailscale ssh root@fruehlux-k3s`, then `kubectl -n dogbot port-forward svc/dogbot 8000:80 &` and `curl -s localhost:8000/healthz` (answers `ok`).
 - **Start or stop DogBot:** set `replicas` in `apps/dogbot/deployment.yaml` to 1 or 0 by pull request.
 - **Change a secret:** update it in the environment `production`, run *Encrypt secrets*.
 - **Upgrade Flux:** change the action pin and `FLUX_VERSION` in `.github/workflows/update-flux.yml` together; the merge starts the workflow, whose pull request waits for the owner.

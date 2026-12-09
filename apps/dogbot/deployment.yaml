@@ -1,6 +1,5 @@
 # Start and stop by changing replicas between 0 and 1 in Git (ADR-0017).
 # Never more than 1: DogBot keeps sessions and its rate limit in memory.
-# Stays at 0 until the first image and the secrets exist.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11,7 +10,7 @@ metadata:
     checkov.io/skip2: CKV_K8S_43=Tags are immutable and bumped by pull request; a digest would hide the version (ADR-0017)
     checkov.io/skip3: CKV_K8S_35=DogBot reads its key from an environment variable (dogbot docs/deployment/requirements.md)
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -23,8 +22,6 @@ spec:
         app: dogbot
     spec:
       automountServiceAccountToken: false
-      imagePullSecrets:
-        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
