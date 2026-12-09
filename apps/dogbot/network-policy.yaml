@@ -1,5 +1,5 @@
 # DogBot may receive HTTP on its port and may only reach DNS and HTTPS
-# (the Anthropic API); nothing else in or out.
+# (the OpenAI API); nothing else in or out.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

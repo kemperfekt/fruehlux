@@ -3,14 +3,14 @@
 #
 # Run by the workflow "Encrypt secrets". Reads from the environment:
 #   SOPS_AGE_RECIPIENT  public age key of the cluster (/etc/fruehlux-age-recipient)
-#   ANTHROPIC_API_KEY   DogBot's model key
+#   OPENAI_API_KEY   DogBot's model key
 #   GHCR_PULL_TOKEN     classic token with read:packages, while the image is private
 # Writes encrypted files under apps/dogbot/ and lists them in its kustomization.
 # Plain values only ever exist in a private temporary directory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${SOPS_AGE_RECIPIENT:?}" "${ANTHROPIC_API_KEY:?}" "${GHCR_PULL_TOKEN:?}"
+: "${SOPS_AGE_RECIPIENT:?}" "${OPENAI_API_KEY:?}" "${GHCR_PULL_TOKEN:?}"
 
 app=apps/dogbot
 plain="$(mktemp -d)"
@@ -29,7 +29,7 @@ metadata:
   name: dogbot
 type: Opaque
 stringData:
-  ANTHROPIC_API_KEY: "$ANTHROPIC_API_KEY"
+  OPENAI_API_KEY: "$OPENAI_API_KEY"
 YAML
 
 auth="$(printf 'kemperfekt:%s' "$GHCR_PULL_TOKEN" | base64 -w0)"

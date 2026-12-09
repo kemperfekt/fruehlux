@@ -8,7 +8,7 @@ How applications reach the cluster ([ADR-0017](../../content/adr/0017-gitops-wit
 2. **Flux manifests:** run *Actions → Update Flux* and merge its pull request.
 3. **Recreate the cluster** so that cloud-init installs Flux and the age key: *Destroy cluster*, then *Terraform* (see the [cluster runbook](cluster.md)).
 4. **Public age key:** `tailscale ssh root@fruehlux-k3s cat /etc/fruehlux-age-recipient`, value into repository variable `SOPS_AGE_RECIPIENT`.
-5. **Plain values** as secrets of the environment `production`: `ANTHROPIC_API_KEY`, and `GHCR_PULL_TOKEN` (classic personal access token with only `read:packages`, with an expiry date) while the DogBot image is private.
+5. **Plain values** as secrets of the environment `production`: `OPENAI_API_KEY`, and `GHCR_PULL_TOKEN` (classic personal access token with only `read:packages`, with an expiry date) while the DogBot image is private.
 6. **Encrypt:** run *Actions → Encrypt secrets*; its pull request merges automatically on green checks.
 7. **Registry access for the update job:** in the DogBot package settings on GitHub (*Package settings → Manage Actions access*), add `fruehlux` with role *Read*. Possible once DogBot has pushed its first image.
 

@@ -19,7 +19,7 @@ Story 5 delivers applications to the cluster by GitOps: the cluster pulls its de
 - DogBot's CI builds the image and pushes it to GitHub Container Registry (`ghcr.io/kemperfekt/dogbot`) with an immutable, time-sortable tag `main-<YYYYMMDDHHMMSS>-<short sha>` per merge to its `main`.
 - Every such image is deployed; the deployed version is visible and revertable in Git. DogBot's CI gets no write access to this repository.
 - The image stays private until DogBot is made public; pulling it needs a classic personal access token with `read:packages`.
-- DogBot needs one secret (the Anthropic API key), one replica at most, no storage.
+- DogBot needs one secret (the OpenAI API key), one replica at most, no storage.
 
 Constraints from earlier decisions: no secrets in the repository or in Terraform state (ADR-0003, ADR-0015); no manual changes to infrastructure; development sessions and CI have no access to the cluster, the kubeconfig stays on the server (ADR-0015); 4 GB RAM shared with observability (story 8); `main` changes only through pull requests with green checks.
 
@@ -67,7 +67,7 @@ Details:
 - **Image updates:** the workflow of option D picks the newest tag by its timestamp and opens a pull request; it merges automatically when CI is green, like any other change. A wrong version is reverted by reverting that pull request.
 - **Start and stop:** the replica count of an application (0 or 1) is changed in Git.
 - **Age key:** cloud-init generates the age key pair on the server at first boot and stores the private key only there, as the Kubernetes secret Flux uses for decryption. It never passes through Terraform, CI or the repository. The public key is committed in `.sops.yaml`.
-- **Plain values live in GitHub:** the owner stores the Anthropic key and the registry token as secrets of the environment `production`. A manual workflow *Encrypt secrets* encrypts them with the public key and opens a pull request with the encrypted files. After a cluster is recreated, its new public key is committed and the workflow runs once more; losing the age key therefore loses nothing.
+- **Plain values live in GitHub:** the owner stores the OpenAI key and the registry token as secrets of the environment `production`. A manual workflow *Encrypt secrets* encrypts them with the public key and opens a pull request with the encrypted files. After a cluster is recreated, its new public key is committed and the workflow runs once more; losing the age key therefore loses nothing.
 - **Registry token:** while the DogBot image is private, the cluster pulls it with a classic personal access token with `read:packages`, an expiry date and no other scope, stored as described above.
 
 ### Flux in four questions (ADR-0013)
