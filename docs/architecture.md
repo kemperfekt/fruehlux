@@ -64,3 +64,24 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** a forgotten or mis-sized resource should be noticed within days, not on the invoice.
 - **Strengths and weaknesses:** the AWS budget is code; the Hetzner alert is a console setting, because Hetzner offers no API for it. Both only warn, they do not stop anything.
 - **What goes wrong:** the alert address is outdated and nobody reads the e-mail; checked during the weekly summary.
+
+## Flux
+
+- **Purpose:** keeps the cluster equal to `clusters/fruehlux/` and `apps/` on `main`; it runs inside the cluster and pulls, so no pipeline needs cluster access ([ADR-0017](../content/adr/0017-gitops-with-flux-and-sops.md)).
+- **Why:** smaller than Argo CD on a 4 GB server, with built-in SOPS decryption and no extra web login.
+- **Strengths and weaknesses:** every cluster change is a revertable commit; installed by cloud-init at first boot and upgraded by pull request. No graphical overview.
+- **What goes wrong:** a broken manifest stops its sync while the last good state keeps running; visible in `kubectl get kustomizations -A` ([runbook](runbooks/gitops.md)).
+
+## SOPS with age
+
+- **Purpose:** secrets live encrypted in Git; Flux decrypts them in the cluster.
+- **Why:** no extra controller and no paid secret store; the key is generated on the server and never leaves it, plain values stay in GitHub environment secrets.
+- **Strengths and weaknesses:** encrypted files are reviewable; anyone can encrypt with the public key. A new cluster has a new key, so secrets are encrypted again after every rebuild.
+- **What goes wrong:** key and files do not match, the `apps` sync reports a decryption error; fixed by the workflow *Encrypt secrets*.
+
+## Bot pull requests
+
+- **Purpose:** the workflows *Update DogBot image*, *Encrypt secrets* and *Update Flux* change the repository through pull requests opened by the GitHub App `fruehlux-bot`.
+- **Why:** pull requests opened with the built-in `GITHUB_TOKEN` start no workflows, so they would never get the required checks.
+- **Strengths and weaknesses:** every automatic change passes the same checks as any other; the app's key is one more long-lived secret that can write to this repository.
+- **What goes wrong:** the key is missing or revoked, the workflows fail at *Create bot token*.

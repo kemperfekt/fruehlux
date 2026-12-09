@@ -1,0 +1,53 @@
+name: Update DogBot image
+
+# Every 15 minutes: if GitHub Container Registry has a newer DogBot image than
+# apps/dogbot, the fruehlux-bot app opens a pull request that bumps the tag; it
+# merges automatically once CI is green, and Flux deploys it (ADR-0017).
+# Reading the private package needs read access for this repository in the
+# package's settings; DogBot's CI never writes to this repository.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: update-dogbot
+
+jobs:
+  update:
+    name: Update DogBot image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for a newer image
+        id: image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/update_image_tag.py
+
+      - name: Create bot token
+        if: steps.image.outputs.tag != ''
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
+      - name: Open pull request
+        if: steps.image.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          tools/open_bot_pr.sh "bot/dogbot-$TAG" "chore: deploy DogBot $TAG" \
+            "New DogBot image \`$TAG\` from GitHub Container Registry. Merges automatically once CI is green; Flux then deploys it. Revert this pull request to roll back." \
+            --auto-merge

@@ -54,6 +54,7 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 ## Changes
 
 - Every change goes through a pull request: the job *Plan* shows the plan in its summary; after merge the job *Apply* applies it.
+- Applications and Flux change through Git, not here: see the [GitOps runbook](gitops.md).
 - cloud-init runs only at first boot. Changes to it, a new k3s version or a new image take effect only on a new server; Terraform ignores them on the running one on purpose.
 - A plan that replaces or destroys the server destroys the cluster and everything in it; such a pull request waits for the owner's merge.
 

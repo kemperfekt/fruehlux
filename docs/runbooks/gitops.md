@@ -1,0 +1,36 @@
+# Runbook: GitOps with Flux
+
+How applications reach the cluster ([ADR-0017](../../content/adr/0017-gitops-with-flux-and-sops.md)). Flux runs in the cluster and syncs `clusters/fruehlux/` and `apps/` from `main`; nobody deploys by hand.
+
+## One-time setup
+
+1. **Bot app** (so that pull requests opened by workflows run CI): GitHub → *Settings → Developer settings → GitHub Apps → New GitHub App*, name `fruehlux-bot`, webhook off, repository permissions *Contents* and *Pull requests* read and write, installable only on this account. Install it on `fruehlux` only. Client ID into repository variable `BOT_CLIENT_ID`, a generated private key into repository secret `BOT_PRIVATE_KEY`; delete the downloaded key file.
+2. **Flux manifests:** run *Actions → Update Flux* and merge its pull request.
+3. **Recreate the cluster** so that cloud-init installs Flux and the age key: *Destroy cluster*, then *Terraform* (see the [cluster runbook](cluster.md)).
+4. **Public age key:** `tailscale ssh root@fruehlux-k3s cat /etc/fruehlux-age-recipient`, value into repository variable `SOPS_AGE_RECIPIENT`.
+5. **Plain values** as secrets of the environment `production`: `ANTHROPIC_API_KEY`, and `GHCR_PULL_TOKEN` (classic personal access token with only `read:packages`, with an expiry date) while the DogBot image is private.
+6. **Encrypt:** run *Actions → Encrypt secrets*; its pull request merges automatically on green checks.
+7. **Registry access for the update job:** in the DogBot package settings on GitHub (*Package settings → Manage Actions access*), add `fruehlux` with role *Read*. Possible once DogBot has pushed its first image.
+
+## Daily operation
+
+- **New DogBot version:** nothing to do. *Update DogBot image* runs every 15 minutes and opens a pull request that merges on green checks; Flux deploys it within a minute.
+- **Roll back:** revert the bump pull request.
+- **Start or stop DogBot:** set `replicas` in `apps/dogbot/deployment.yaml` to 1 or 0 by pull request.
+- **Change a secret:** update it in the environment `production`, run *Encrypt secrets*.
+- **Upgrade Flux:** change the action pin and `FLUX_VERSION` in `.github/workflows/update-flux.yml` together; the merge starts the workflow, whose pull request waits for the owner.
+- **State:** `tailscale ssh root@fruehlux-k3s kubectl get gitrepositories,kustomizations -A` shows whether every sync is `Ready`.
+
+## After recreating the cluster
+
+The new server has a new age key, so the old encrypted files cannot be read. Repeat steps 4 and 6.
+
+## Typical failures
+
+| Symptom | Cause | Remedy |
+| --- | --- | --- |
+| Kustomization `apps` reports a decryption error | `.sops.yaml` and the encrypted files belong to an older cluster key | Steps 4 and 6 |
+| DogBot pod in `ImagePullBackOff` | Registry token expired or missing | New token in `GHCR_PULL_TOKEN`, run *Encrypt secrets* |
+| *Update DogBot image* warns `Cannot list tags … HTTP 403/404` | No image yet, or step 7 missing | Step 7 |
+| Bot pull request has no checks | `BOT_CLIENT_ID` or `BOT_PRIVATE_KEY` missing or the app not installed | Step 1 |
+| Nothing syncs after a new server | Flux manifests missing on `main` when the server booted | Step 2, then recreate |

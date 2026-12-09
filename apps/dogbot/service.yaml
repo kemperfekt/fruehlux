@@ -1,0 +1,13 @@
+# Reachable inside the cluster only; ingress and TLS follow in story 6.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dogbot
+  namespace: dogbot
+spec:
+  selector:
+    app: dogbot
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

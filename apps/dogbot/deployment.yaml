@@ -1,0 +1,71 @@
+# Start and stop by changing replicas between 0 and 1 in Git (ADR-0017).
+# Never more than 1: DogBot keeps sessions and its rate limit in memory.
+# Stays at 0 until the first image and the secrets exist.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dogbot
+  namespace: dogbot
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=The tag is set by kustomize (images in kustomization.yaml)
+    checkov.io/skip2: CKV_K8S_43=Tags are immutable and bumped by pull request; a digest would hide the version (ADR-0017)
+    checkov.io/skip3: CKV_K8S_35=DogBot reads its key from an environment variable (dogbot docs/deployment/requirements.md)
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: dogbot
+  template:
+    metadata:
+      labels:
+        app: dogbot
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dogbot
+          image: ghcr.io/kemperfekt/dogbot
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: dogbot
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
