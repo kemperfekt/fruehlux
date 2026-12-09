@@ -4,13 +4,9 @@
 locals {
   # Repositories created after 2026-07-15 get OIDC subjects with immutable
   # owner and repository IDs ("owner@id/repo@id"); this repository was created
-  # on 2026-12-03. The IDs bind the trust to this account and repository, so a
-  # recreated repository with the same name cannot assume the roles. The owner
-  # name is part of the subject too, so a rename changes it: during the rename
-  # of kemperfekt to philippkemper (#29) both names are trusted, each with the
-  # same IDs. Remove "kemperfekt" once the rename is done.
-  github_owners = ["kemperfekt", "philippkemper"]
-  github_repos  = [for owner in local.github_owners : "${owner}@206081446/fruehlux@1481849521"]
+  # on 2026-12-03. IDs survive renames, so a renamed or recreated repository
+  # with the same name cannot assume the roles.
+  github_repo   = "kemperfekt@206081446/fruehlux@1481849521"
   state_bucket  = aws_s3_bucket.terraform_state.arn
   hetzner_state = "${aws_s3_bucket.terraform_state.arn}/hetzner/terraform.tfstate"
 }
@@ -42,7 +38,7 @@ data "aws_iam_policy_document" "trust_plan" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for repo in local.github_repos : "repo:${repo}:pull_request"]
+      values   = ["repo:${local.github_repo}:pull_request"]
     }
   }
 }
@@ -62,7 +58,7 @@ data "aws_iam_policy_document" "trust_apply" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for repo in local.github_repos : "repo:${repo}:environment:production"]
+      values   = ["repo:${local.github_repo}:environment:production"]
     }
   }
 }
