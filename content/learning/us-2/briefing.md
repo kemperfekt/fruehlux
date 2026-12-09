@@ -21,7 +21,7 @@ fruehlux ist ein Lern- und Nachweisprojekt mit Markthorizont in regulierten Umge
 **GitHub Issue:** #2
 **Titel:** Web Presence & Technical Manifesto
 
-fruehlux benötigt eine professionelle Web-Präsenz, die gleichzeitig als technisches Manifest dient. Hugo Extended wird mit dem PaperMod-Theme als Git-Submodule aufgesetzt, konfiguriert und mit dem veröffentlichten Vision-Post befüllt. Die Struktur muss modular sein, um künftige ADR-Sektionen und IaC-Showcases ohne Refactoring integrieren zu können. Im Kontext regulierter Umgebungen signalisiert eine saubere, auditierbare Site-Struktur technische Reife gegenüber professionellen Entscheidern.
+fruehlux benötigt eine professionelle Web-Präsenz, die gleichzeitig als technisches Manifest dient. Hugo Extended wird mit dem PaperMod-Theme als Git-Submodule aufgesetzt, konfiguriert und mit dem veröffentlichten Vision-Post befüllt. Die Struktur muss modular sein, um künftige ADR-Sektionen und IaC-Beispiele ohne Refactoring integrieren zu können.
 
 ---
 
