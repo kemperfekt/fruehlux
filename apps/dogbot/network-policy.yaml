@@ -1,0 +1,25 @@
+# DogBot may receive HTTP on its port and may only reach DNS and HTTPS
+# (the OpenAI API); nothing else in or out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dogbot
+  namespace: dogbot
+spec:
+  podSelector:
+    matchLabels:
+      app: dogbot
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: 8000
+          protocol: TCP
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - ports:
+        - port: 443
+          protocol: TCP

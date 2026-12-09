@@ -1,12 +1,12 @@
 ---
 title: "ADR-0017: Deliver applications with Flux, encrypt secrets with SOPS and age"
 date: 2026-12-08
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0017 – Deliver applications with Flux, encrypt secrets with SOPS and age
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-08
 **Author:** kemperfekt
 
@@ -19,7 +19,7 @@ Story 5 delivers applications to the cluster by GitOps: the cluster pulls its de
 - DogBot's CI builds the image and pushes it to GitHub Container Registry (`ghcr.io/kemperfekt/dogbot`) with an immutable, time-sortable tag `main-<YYYYMMDDHHMMSS>-<short sha>` per merge to its `main`.
 - Every such image is deployed; the deployed version is visible and revertable in Git. DogBot's CI gets no write access to this repository.
 - The image stays private until DogBot is made public; pulling it needs a classic personal access token with `read:packages`.
-- DogBot needs one secret (the Anthropic API key), one replica at most, no storage.
+- DogBot needs one secret (the OpenAI API key), one replica at most, no storage.
 
 Constraints from earlier decisions: no secrets in the repository or in Terraform state (ADR-0003, ADR-0015); no manual changes to infrastructure; development sessions and CI have no access to the cluster, the kubeconfig stays on the server (ADR-0015); 4 GB RAM shared with observability (story 8); `main` changes only through pull requests with green checks.
 
@@ -63,10 +63,11 @@ Details:
 
 - **Flux installation without cluster access:** cloud-init places the pinned Flux manifests and one `GitRepository` with a `Kustomization` for `clusters/fruehlux/` in k3s's auto-deploy directory. k3s applies them at boot, and from then on Flux manages itself and everything else from this repository. The repository is public, so Flux reads it without a credential. Only the source, kustomize and helm controllers are installed; helm is needed for story 8.
 - **Layout:** `clusters/fruehlux/` holds what the cluster syncs: Flux itself and one folder per application under `apps/` (DogBot first; the placeholder and the blog follow in story 7).
+- **Bot pull requests:** workflows open their pull requests through a GitHub App (`fruehlux-bot`) with write access to this repository only, because pull requests opened with the built-in `GITHUB_TOKEN` start no workflows and would never get the required checks (owner decision of 2026-12-08, after acceptance).
 - **Image updates:** the workflow of option D picks the newest tag by its timestamp and opens a pull request; it merges automatically when CI is green, like any other change. A wrong version is reverted by reverting that pull request.
 - **Start and stop:** the replica count of an application (0 or 1) is changed in Git.
 - **Age key:** cloud-init generates the age key pair on the server at first boot and stores the private key only there, as the Kubernetes secret Flux uses for decryption. It never passes through Terraform, CI or the repository. The public key is committed in `.sops.yaml`.
-- **Plain values live in GitHub:** the owner stores the Anthropic key and the registry token as secrets of the environment `production`. A manual workflow *Encrypt secrets* encrypts them with the public key and opens a pull request with the encrypted files. After a cluster is recreated, its new public key is committed and the workflow runs once more; losing the age key therefore loses nothing.
+- **Plain values live in GitHub:** the owner stores the OpenAI key and the registry token as secrets of the environment `production`. A manual workflow *Encrypt secrets* encrypts them with the public key and opens a pull request with the encrypted files. After a cluster is recreated, its new public key is committed and the workflow runs once more; losing the age key therefore loses nothing.
 - **Registry token:** while the DogBot image is private, the cluster pulls it with a classic personal access token with `read:packages`, an expiry date and no other scope, stored as described above.
 
 ### Flux in four questions (ADR-0013)
@@ -94,7 +95,7 @@ Details:
 - About 150–250 MB of memory instead of 0.5–1 GB for Argo CD.
 
 **Negative / Trade-offs:**
-- Changing cloud-init replaces the server once when this is built. The cluster holds no data yet, so nothing is lost, but the pull request waits for the owner's merge.
+- Terraform ignores cloud-init changes on the running server, so Flux arrives only with a recreated server: the owner runs *Destroy cluster* and *Terraform* once. The cluster holds no data yet, so nothing is lost.
 - New DogBot versions arrive with up to 15 minutes delay plus CI time.
 - The update workflow runs every 15 minutes (free for public repositories) and produces one pull request per DogBot merge.
 - After every cluster rebuild, two steps follow: commit the new public key, run *Encrypt secrets*. Reading the public key needs the owner once over the tailnet until this is automated.

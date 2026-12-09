@@ -60,12 +60,14 @@ resource "hcloud_server" "k3s" {
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     hostname          = var.hostname
     k3s_version       = var.k3s_version
+    flux_base_url     = "https://raw.githubusercontent.com/kemperfekt/fruehlux/main/clusters/fruehlux/flux-system"
     tailscale_authkey = tailscale_tailnet_key.server.key
   })
 
   lifecycle {
-    # cloud-init runs only at first boot. A new auth key or k3s version must not
-    # replace the server and destroy the cluster; upgrades are done in place.
+    # cloud-init runs only at first boot. A new auth key, k3s version or Flux
+    # step must not replace the server and destroy the cluster; such changes
+    # take effect when the cluster is next recreated (Destroy cluster, then apply).
     ignore_changes = [user_data, ssh_keys, image]
   }
 }
