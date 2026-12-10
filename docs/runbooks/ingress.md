@@ -23,9 +23,9 @@ Host names in use:
 | --- | --- | --- |
 | `attentionmatters.de`, `www.attentionmatters.de` | redirect to `attentionmatters.dev` (`apps/redirects/`) | 2026-12-10 |
 | `attentionmatters.dev`, `www.attentionmatters.dev` | personal homepage and journal (kemperfekt/sites), `apps/sites/ingress.yaml` | 2026-12-10 |
-| `fruehlux.de`, `www.fruehlux.de` | fruehlux website (story 7) | records set 2026-12-10 |
-| `halokline.de`, `www.halokline.de` | halokline (not served yet) | records set 2026-12-10 |
-| `klarflux.de`, `www.klarflux.de` | Klarflux (not served yet) | records set 2026-12-10 |
+| `fruehlux.de`, `www.fruehlux.de` | fruehlux project page (kemperfekt/sites), `apps/sites/ingress.yaml` | records set 2026-12-10 |
+| `halokline.de`, `www.halokline.de` | halokline project page (kemperfekt/sites), `apps/sites/ingress.yaml` | records set 2026-12-10 |
+| `klarflux.de`, `www.klarflux.de` | klarflux project page (kemperfekt/sites), `apps/sites/ingress.yaml` | records set 2026-12-10 |
 | `wuffchat.de`, `www.wuffchat.de` | WuffChat (DogBot), `apps/dogbot/ingress.yaml` | 2026-12-10 |
 
 None of these domains sends or receives mail: each has `TXT v=spf1 -all` and `_dmarc TXT v=DMARC1; p=reject;`, so nobody can send mail in its name.
