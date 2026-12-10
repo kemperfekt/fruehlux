@@ -31,3 +31,26 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
+---
+# Separate from the layers above, so that a missing or broken login never
+# blocks other applications; protected routes fail closed instead.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-auth
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: platform-controllers
+  interval: 10m
+  path: ./platform/auth
+  prune: true
+  wait: true
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

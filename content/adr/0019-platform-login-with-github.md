@@ -1,12 +1,12 @@
 ---
 title: "ADR-0019: Restrict applications to the owner with a GitHub login"
 date: 2026-12-10
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0019 – Restrict applications to the owner with a GitHub login
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-10
 **Author:** kemperfekt
 

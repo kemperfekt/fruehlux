@@ -106,3 +106,10 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** certificates become Kubernetes objects that can be checked; Traefik's own ACME client would need a persistent volume.
 - **Strengths and weaknesses:** automatic renewal, same tool as in large platforms; three more pods and a dependency on Let's Encrypt.
 - **What goes wrong:** a challenge fails (DNS wrong, port 80 blocked); the `Certificate` reports not ready ([runbook](runbooks/ingress.md)).
+
+## GitHub login (oauth2-proxy)
+
+- **Purpose:** keeps applications that are not released yet closed to everyone but the owner; an application opts in with the middleware `auth-github-login@kubernetescrd` on its route ([ADR-0019](../content/adr/0019-platform-login-with-github.md)).
+- **Why:** two-factor sign-in through GitHub without storing passwords; far smaller than an identity provider.
+- **Strengths and weaknesses:** no login code in the applications, one line per route; needs GitHub, and one OAuth app per callback host.
+- **What goes wrong:** oauth2-proxy is down or its secret is missing; protected routes answer 500 and stay closed, other applications are unaffected ([runbook](runbooks/ingress.md)).

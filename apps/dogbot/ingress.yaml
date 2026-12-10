@@ -8,7 +8,8 @@ metadata:
   namespace: dogbot
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-staging
-    traefik.ingress.kubernetes.io/router.middlewares: dogbot-www-redirect@kubernetescrd
+    # www redirect first, then the GitHub login until WuffChat is released (ADR-0019).
+    traefik.ingress.kubernetes.io/router.middlewares: dogbot-www-redirect@kubernetescrd,auth-github-login@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:
