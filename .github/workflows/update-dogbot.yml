@@ -1,6 +1,7 @@
 name: Update DogBot image
 
-# Every 15 minutes: if GitHub Container Registry has a newer DogBot image than
+# Every 15 minutes, away from the full hour when GitHub delays or drops scheduled
+# runs first: if GitHub Container Registry has a newer DogBot image than
 # apps/dogbot, the fruehlux-bot app opens a pull request that bumps the tag; it
 # merges automatically once CI is green, and Flux deploys it (ADR-0017).
 # The DogBot image is public, so reading its tags needs no token; DogBot's CI
@@ -8,7 +9,7 @@ name: Update DogBot image
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
