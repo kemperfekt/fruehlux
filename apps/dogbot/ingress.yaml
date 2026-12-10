@@ -1,0 +1,50 @@
+# WuffChat (DogBot) on wuffchat.de over HTTPS (ADR-0018). www redirects to the
+# bare domain. The certificate comes from Let's Encrypt staging until the first
+# issue succeeds, then from production (docs/runbooks/ingress.md).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dogbot
+  namespace: dogbot
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+    traefik.ingress.kubernetes.io/router.middlewares: dogbot-www-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - wuffchat.de
+        - www.wuffchat.de
+      secretName: wuffchat-tls
+  rules:
+    - host: wuffchat.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dogbot
+                port:
+                  name: http
+    - host: www.wuffchat.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dogbot
+                port:
+                  name: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: www-redirect
+  namespace: dogbot
+spec:
+  redirectRegex:
+    regex: ^https?://www\.wuffchat\.de/(.*)
+    replacement: https://wuffchat.de/${1}
+    permanent: true
