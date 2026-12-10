@@ -69,9 +69,12 @@ resource "hcloud_server" "k3s" {
   firewall_ids = [hcloud_firewall.server.id]
   labels       = local.labels
 
+  # The fixed addresses from ip.tf, so that a new server takes them (ADR-0018).
   public_net {
     ipv4_enabled = true
+    ipv4         = hcloud_primary_ip.ipv4.id
     ipv6_enabled = true
+    ipv6         = hcloud_primary_ip.ipv6.id
   }
 
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {

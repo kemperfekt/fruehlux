@@ -15,7 +15,7 @@ resource "hcloud_primary_ip" "ipv4" {
 
   lifecycle {
     prevent_destroy = true
-    # The server takes the address through its public_net block.
+    # The server takes the address through its public_net block (main.tf).
     ignore_changes = [assignee_id]
   }
 }
@@ -33,23 +33,4 @@ resource "hcloud_primary_ip" "ipv6" {
     prevent_destroy = true
     ignore_changes  = [assignee_id]
   }
-}
-
-# One-time adoption of the addresses the running server already has, so that
-# keeping them needs no server replacement. Removed in the follow-up pull
-# request once applied; afterwards the server links the addresses explicitly.
-data "hcloud_primary_ips" "current" {}
-
-locals {
-  current_ips = [for ip in data.hcloud_primary_ips.current.primary_ips : ip if ip.assignee_id == tonumber(hcloud_server.k3s.id)]
-}
-
-import {
-  to = hcloud_primary_ip.ipv4
-  id = tostring(one([for ip in local.current_ips : ip.id if ip.type == "ipv4"]))
-}
-
-import {
-  to = hcloud_primary_ip.ipv6
-  id = tostring(one([for ip in local.current_ips : ip.id if ip.type == "ipv6"]))
 }
