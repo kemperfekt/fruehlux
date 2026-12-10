@@ -18,8 +18,9 @@ Story 6 makes applications on the cluster reachable from the internet over HTTPS
 
 What has to be reachable:
 
-- the project blog on `fruehlux.de` (story 7),
-- DogBot on `wuffchat.de`: its chat API runs on the cluster since story 5, its user interface is built by the DogBot project. DogBot asks for a request timeout of at least 60 seconds and the real client address in `X-Forwarded-For` (kemperfekt/dogbot, `docs/deployment/`).
+- `attentionmatters.dev`, the owner's umbrella site above all projects; how its content relates to the fruehlux blog is still open,
+- the fruehlux project blog (story 7) on `fruehlux.attentionmatters.dev`, below the umbrella,
+- DogBot on `dogbot.de`: its chat API runs on the cluster since story 5, its user interface is built by the DogBot project. DogBot asks for a request timeout of at least 60 seconds and the real client address in `X-Forwarded-For` (kemperfekt/dogbot, `docs/deployment/`).
 
 Constraints: one server with 4 GB RAM shared with observability (story 8); Terraform ignores cloud-init changes on the running server, so the server is replaced now and then; the public IPv4 address belongs to the server today and changes with every replacement, which would break DNS each time; everything in the cluster comes from Git through Flux (ADR-0017); no credential for the cluster outside it.
 
@@ -68,7 +69,8 @@ Details:
 - **Traefik settings** (Git, via `HelmChartConfig`): redirect HTTP to HTTPS, `externalTrafficPolicy: Local` so applications see the real client address, response timeout of at least 60 seconds for DogBot, access log to stdout for story 8.
 - **Default security headers** as a Traefik middleware on every route: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, a restrictive `Content-Security-Policy` per application.
 - **cert-manager** is installed by Flux as a Helm release in a new layer `clusters/fruehlux/infrastructure/`, which Flux applies before `apps/` (`dependsOn`). Two issuers: Let's Encrypt *staging* for the first test of every new host name, *production* afterwards.
-- **DNS:** `A` and `AAAA` records for `fruehlux.de`, `www.fruehlux.de` and `wuffchat.de` point to the fixed addresses. Whether they are managed by Terraform depends on where the domains are hosted; if they are at Hetzner DNS, Terraform manages them in `infra/hetzner`, otherwise the owner sets them once and the runbook records them.
+- **Host names:** routing is by host name only, so each site is one `Ingress` and can move or be added without touching the platform. Whether the blog later moves under a path of `attentionmatters.dev` or stays on its own host is a content decision that needs no new ADR.
+- **DNS:** `A` and `AAAA` records for `attentionmatters.dev`, `fruehlux.attentionmatters.dev` and `dogbot.de` (each with `www` where wanted) point to the fixed addresses. Whether they are managed by Terraform depends on where the domains are hosted; if they are at Hetzner DNS, Terraform manages them in `infra/hetzner`, otherwise the owner sets them once and the runbook records them.
 - **Routes:** each application brings its own `Ingress` in its folder under `apps/`; the platform provides the controller, issuers and middleware. This becomes part of the platform contract (issue #21).
 
 ### Traefik in four questions (ADR-0013)
