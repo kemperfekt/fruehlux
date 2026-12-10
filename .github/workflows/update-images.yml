@@ -1,0 +1,63 @@
+name: Update images
+
+# Every 15 minutes, away from the full hour when GitHub delays or drops scheduled
+# runs first: for each application below, if GitHub Container Registry has a
+# newer image than apps/<app>, the fruehlux-bot app opens a pull request that
+# bumps the tag; it merges automatically once CI is green, and Flux deploys it
+# (ADR-0017). The images are public, so reading their tags needs no token; the
+# applications' CI never writes to this repository.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  update:
+    name: Update ${{ matrix.name }} image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: dogbot, name: DogBot, repository: kemperfekt/dogbot }
+          - { app: sites, name: landing pages, repository: kemperfekt/sites }
+    concurrency:
+      group: update-${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for a newer image
+        id: image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ matrix.repository }}
+          APP: ${{ matrix.app }}
+        run: python3 tools/update_image_tag.py "$REPOSITORY" "$APP"
+
+      - name: Create bot token
+        if: steps.image.outputs.tag != ''
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
+      - name: Open pull request
+        if: steps.image.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.image.outputs.tag }}
+          APP: ${{ matrix.app }}
+          NAME: ${{ matrix.name }}
+        run: |
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          tools/open_bot_pr.sh "bot/$APP-$TAG" "chore: deploy $NAME $TAG" \
+            "New $NAME image \`$TAG\` from GitHub Container Registry. Merges automatically once CI is green; Flux then deploys it. Revert this pull request to roll back." \
+            --auto-merge

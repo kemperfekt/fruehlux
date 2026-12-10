@@ -1,0 +1,63 @@
+# Static landing pages from kemperfekt/sites (ADR-0020). One
+# unprivileged nginx serves every site by host name; stateless, so two
+# replicas would be possible, one is enough for now.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sites
+  namespace: sites
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=The tag is set by kustomize (images in kustomization.yaml)
+    checkov.io/skip2: CKV_K8S_43=Tags are immutable and bumped by pull request; a digest would hide the version (ADR-0017)
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sites
+  template:
+    metadata:
+      labels:
+        app: sites
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sites
+          image: ghcr.io/kemperfekt/sites
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

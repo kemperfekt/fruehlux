@@ -1,0 +1,17 @@
+# The landing pages only receive HTTP on their port; they make no outgoing
+# connections at all.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sites
+  namespace: sites
+spec:
+  podSelector:
+    matchLabels:
+      app: sites
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+  egress: []

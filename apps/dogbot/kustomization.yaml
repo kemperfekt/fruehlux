@@ -1,5 +1,5 @@
 # DogBot (kemperfekt/dogbot). Requirements: docs/deployment/ in that repository.
-# The image tag is bumped by the workflow "Update DogBot image"; encrypted
+# The image tag is bumped by the workflow "Update images"; encrypted
 # secrets are added by the workflow "Encrypt secrets".
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

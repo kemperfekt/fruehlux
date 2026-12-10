@@ -81,7 +81,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Bot pull requests
 
-- **Purpose:** the workflows *Update DogBot image*, *Encrypt secrets* and *Update Flux* change the repository through pull requests opened by the GitHub App `fruehlux-bot`.
+- **Purpose:** the workflows *Update images*, *Encrypt secrets* and *Update Flux* change the repository through pull requests opened by the GitHub App `fruehlux-bot`.
 - **Why:** pull requests opened with the built-in `GITHUB_TOKEN` start no workflows, so they would never get the required checks.
 - **Strengths and weaknesses:** every automatic change passes the same checks as any other; the app's key is one more long-lived secret that can write to this repository.
 - **What goes wrong:** the key is missing or revoked, the workflows fail at *Create bot token*.
@@ -113,3 +113,10 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** two-factor sign-in through GitHub without storing passwords; far smaller than an identity provider.
 - **Strengths and weaknesses:** no login code in the applications, one line per route; needs GitHub, and one OAuth app per callback host.
 - **What goes wrong:** oauth2-proxy is down or its secret is missing; protected routes answer 500 and stay closed, other applications are unaffected ([runbook](runbooks/ingress.md)).
+
+## Landing pages (kemperfekt/sites)
+
+- **Purpose:** serves the static landing pages of the brand domains, starting with attentionmatters.dev, from one image built in kemperfekt/sites ([ADR-0020](../content/adr/0020-landing-pages-from-one-repository.md)).
+- **Why:** one theme, one pipeline and one image for pages that share almost everything; a new site is a folder there and a host name here.
+- **Strengths and weaknesses:** tiny (one nginx pod, 64 MiB limit, no outgoing connections), strict Content-Security-Policy set by the pages; one broken build blocks every site.
+- **What goes wrong:** the image cannot be pulled (package not public) or a host is missing in the image's nginx map; the pod stays in `ImagePullBackOff` or the host answers 404 ([runbook](runbooks/ingress.md)).

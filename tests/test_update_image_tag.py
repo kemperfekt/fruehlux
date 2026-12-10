@@ -23,3 +23,16 @@ def test_reads_and_replaces_tag() -> None:
     text = "images:\n  - name: ghcr.io/kemperfekt/dogbot\n    newTag: none\n"
     assert current_tag(text) == "none"
     assert with_tag(text, NEW) == text.replace("none", NEW)
+
+
+def test_main_requires_repository_and_app(capsys) -> None:  # type: ignore[no-untyped-def]
+    from tools.update_image_tag import main
+
+    assert main([]) == 2
+
+
+def test_main_skips_missing_app(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from tools.update_image_tag import main
+
+    monkeypatch.chdir(tmp_path)
+    assert main(["kemperfekt/sites", "sites"]) == 0
