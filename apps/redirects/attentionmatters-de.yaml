@@ -9,7 +9,7 @@ spec:
   secretName: attentionmatters-de-tls
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-staging
+    name: letsencrypt-production
   dnsNames:
     - attentionmatters.de
     - www.attentionmatters.de
