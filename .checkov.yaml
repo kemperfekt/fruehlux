@@ -1,9 +1,10 @@
-# Checkov scans the Terraform code and the application manifests under apps/
+# Checkov scans the Terraform code and the manifests under platform/ and apps/
 # against security policies. Flux's generated manifests are not scanned.
 # Accepted findings are skipped next to the resource with a reason
 # (#checkov:skip=<id>:<reason>), so that the decision is visible in the code.
 directory:
   - infra
+  - platform
   - apps
 framework:
   - terraform

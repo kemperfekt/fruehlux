@@ -29,6 +29,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | CI plan on pull request, apply after merge, short-lived credentials ([ADR-0014](content/adr/0014-ci-credentials-and-apply-pipeline.md)) | Done |
 | Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](content/adr/0015-k3s-server-provisioning-and-access.md)) | Done, running since 2026-12-08 |
 | GitOps with Flux, SOPS secrets, DogBot as first application ([ADR-0017](content/adr/0017-gitops-with-flux-and-sops.md)) | DogBot running since 2026-12-09, reachable inside the cluster only; story 5 closes after the walkthrough |
+| Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](content/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
 | Observability | Planned |
 
 ## Project history

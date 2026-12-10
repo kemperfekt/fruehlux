@@ -16,8 +16,8 @@ resource "hcloud_ssh_key" "no_login" {
   labels     = local.labels
 }
 
-# No inbound traffic except ICMP. Tailscale connects outbound; HTTP and HTTPS
-# follow in story 6.
+# Inbound only ICMP, HTTP and HTTPS (ADR-0018). Management stays on the
+# tailnet, which connects outbound; SSH and the Kubernetes API stay closed.
 resource "hcloud_firewall" "server" {
   name   = var.hostname
   labels = local.labels
@@ -26,6 +26,23 @@ resource "hcloud_firewall" "server" {
     description = "ICMP (ping, path MTU)"
     direction   = "in"
     protocol    = "icmp"
+    source_ips  = ["0.0.0.0/0", "::/0"]
+  }
+
+  # Only the Let's Encrypt challenge and the redirect to HTTPS.
+  rule {
+    description = "HTTP"
+    direction   = "in"
+    protocol    = "tcp"
+    port        = "80"
+    source_ips  = ["0.0.0.0/0", "::/0"]
+  }
+
+  rule {
+    description = "HTTPS"
+    direction   = "in"
+    protocol    = "tcp"
+    port        = "443"
     source_ips  = ["0.0.0.0/0", "::/0"]
   }
 }
