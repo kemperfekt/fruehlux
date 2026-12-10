@@ -1,0 +1,52 @@
+# attentionmatters.dev over HTTPS (ADR-0018). www redirects to the bare domain.
+# More domains of kemperfekt/sites get their own rule and TLS host here. The
+# certificate comes from Let's Encrypt staging until the first issue succeeds,
+# then from production (docs/runbooks/ingress.md). The pages set their own
+# Content-Security-Policy (kemperfekt/sites, deploy/nginx.conf).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sites
+  namespace: sites
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+    traefik.ingress.kubernetes.io/router.middlewares: sites-www-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - attentionmatters.dev
+        - www.attentionmatters.dev
+      secretName: attentionmatters-dev-tls
+  rules:
+    - host: attentionmatters.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sites
+                port:
+                  name: http
+    - host: www.attentionmatters.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sites
+                port:
+                  name: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: www-redirect
+  namespace: sites
+spec:
+  redirectRegex:
+    regex: ^https?://www\.attentionmatters\.dev/(.*)
+    replacement: https://attentionmatters.dev/${1}
+    permanent: true

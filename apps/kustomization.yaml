@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - dogbot
   - redirects
+  - sites
