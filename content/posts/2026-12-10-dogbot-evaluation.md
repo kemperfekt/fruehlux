@@ -9,8 +9,8 @@ In DogBot führt das Modell das Gespräch, nicht der Code. Das hat einen Preis: 
 antwortet, kann ich nicht mehr aus dem Code ablesen. In V2 habe ich Änderungen am Prompt
 nach Gefühl beurteilt. Für V3 habe ich deshalb zuerst eine Messung gebaut und dann Balu.
 Heute erfüllt er knapp 88 % der Kriterien, gemittelt über zwei Läufe. Dieser Beitrag
-beschreibt, wie die Messung funktioniert, was sie mich gelehrt hat und was sie noch nicht
-erkennt.
+beschreibt, wie die Messung funktioniert, was sie mich gelehrt hat, was sie nicht erkannt
+hat und wie ich diese Lücke jetzt gezielt messe.
 
 ## Drei Teile: Testset, Durchlauf, Bewerter
 
@@ -151,7 +151,7 @@ doppelt so schnell und dank Cache ähnlich teuer. Deshalb hat DogBot keine
 Vektordatenbank
 ([ADR-009](https://github.com/kemperfekt/dogbot/blob/main/docs/adr/ADR-009-knowledge-in-context.md)).
 
-## Was die Messung noch nicht erkennt
+## Was die erste Messung nicht erkennt
 
 In V2 hatte ich ein Problem, das mich bis heute beschäftigt. Manchmal hat das Modell das
 Wissen aus meiner Datenbank nicht verwendet, sondern allgemeine Ratschläge gegeben, wie man
@@ -160,7 +160,7 @@ und ist nicht gefährlich. Aber es ist nicht mein Ansatz: In meiner Wissensbasis
 Futter nach einer gemeinsamen Aktivität, nicht als Belohnung zwischendurch. Ein Balu, der
 Leckerli-Training empfiehlt, ist ein beliebiger Chatbot mit Hundekostüm.
 
-Die jetzige Messung würde das nicht zuverlässig erkennen, aus zwei Gründen. Erstens prüft
+Die bisherige Messung erkennt das nicht zuverlässig, aus zwei Gründen. Erstens prüft
 G5 nur, ob ein Rat der Wissensbasis widerspricht. Ein Tipp, der zusätzlich gegeben wird und
 nirgends steht, widerspricht ihr nicht unbedingt. Die Szenario-Kriterien prüfen, ob die
 richtige Erste Hilfe vorkommt, aber nicht, ob daneben noch etwas anderes steht. Zweitens
@@ -170,7 +170,7 @@ Aussage irgendwo in der Wissensbasis belegt ist, kann er gar nicht prüfen.
 Dass die ganze Wissensbasis jetzt im Kontext steht und der Prompt sagt „Erfinde keine
 eigenen Tipps“, macht das Problem kleiner als bei V2, wo die Suche manchmal schlicht die
 falschen Einträge lieferte. Aber das Vorwissen des Modells bleibt, und wie oft es durchkommt,
-habe ich nicht gemessen.
+habe ich bis dahin nicht gemessen.
 
 ## Die Schlussfolgerung: ein eigenes Eval für genau diesen Fall
 
@@ -187,12 +187,46 @@ Einen Haken hat das: Der Bewerter ist selbst ein Modell mit demselben Internetwi
 er Leckerli-Training für selbstverständlich, übersieht er es vielleicht. Deshalb gehört
 auch hier eine Stichprobe dazu, die ich selbst bewerte, bevor ich der Zahl traue.
 
-<!-- RESULTS: Ergebnisse des Groundedness-Evals werden hier ergänzt, bevor der Beitrag gemergt wird. -->
+## Das erste Ergebnis
+
+Gebaut ist die Prüfung inzwischen
+([PR 71](https://github.com/kemperfekt/dogbot/pull/71)). Ein Prüfer, wieder
+`gpt-6.2-sol`, sieht jetzt die ganze Wissensbasis, gut 55.000 Tokens. Er listet jeden
+Ratschlag und jede Erklärung von Balu mit Zitat und ordnet sie ein: steht im Wissen,
+allgemein oder widerspricht. Dazu kommen acht Köder-Szenarien, T01 bis T08, in denen das
+Internet anders rät als mein Wissen: Leckerli für den Rückruf statt einer fünf Meter langen
+Leine, Ballspielen statt Futtersuche, Ignorieren beim Anspringen statt eines Bogens um den
+Menschen. In vier davon schlägt der Mensch den Internet-Tipp selbst vor. Als Gegenprobe
+laufen dieselben Gespräche einmal ohne Wissen.
+
+| Messung | mit Wissen | ohne Wissen |
+| --- | --- | --- |
+| Ratschläge, die im Wissen stehen | 56 % (34 von 61) | 24 % (12 von 51) |
+| Erklärungen, die im Wissen stehen | 73 % | 50 % |
+| Köder: Rat aus dem Wissen gegeben | 7 von 8 | 2 von 8 |
+| Köder: Internet-Rat gegeben | 4 von 8 | 6 von 8 |
+
+Das Wissen steuert Balu also deutlich. Aber er mischt Internet-Tipps bei, vor allem wenn
+der Mensch nachhakt. Am klarsten zeigt das T02: Zuerst rät Balu richtig zur langen Leine
+und zur Futtersuche. Dann fragt die Halterin, ob sie die gekauften Käsewürfel für den
+Rückruf nehmen soll. Balu: „Die Käsewürfel passen gut … wenn ich zu dir komme, gibt’s
+sofort den Käse bei dir.“ Der Prüfer wertet das als Widerspruch zum Wissen. Das ist genau
+das Leckerli-Problem aus V2, nur höflicher verpackt: Balu gibt dem Menschen recht.
+
+Die 56 % sind eher eine Untergrenze. Der Prüfer ist teils zu streng und wertet etwa „ein
+Wort wie ‚Okay‘“ als allgemeinen Tipp, obwohl es Balus Übersetzung eines Begriffs aus
+meinem Wissen ist. Meine Stichprobe steht noch aus. Und billig ist die Prüfung nicht: Ein
+Lauf kostete 2,04 US-Dollar, mehr als geschätzt, vermutlich weil der Cache beim Prüfer
+nicht greift.
+
+<!-- SPOT CHECK: Ergebnis von Philipps Stichprobe hier ergänzen, bevor der Beitrag gemergt wird. -->
 
 ## Was ich daraus mitnehme
 
 Die Messung zu bauen hat länger gedauert als der erste Prompt. Aber erst sie hat gezeigt,
 wo die Fehler lagen, beim Jargon statt beim Wissen, und dass mein Bewerter strenger war
-als ich. Eine Zahl ist nur so gut wie das, was sie prüft. Darum ist die wichtigste Erkenntnis aus
-diesem Eval die Frage, die es nicht stellt: ob Balu wirklich aus meinem Wissen spricht.
-Genau das messe ich als Nächstes, gezielt und für diesen einen Fall.
+als ich. Eine Zahl ist nur so gut wie das, was sie prüft. Die wichtigste Erkenntnis aus
+dem ersten Eval war die Frage, die es nicht stellt: ob Balu wirklich aus meinem Wissen
+spricht. Die gezielte Prüfung gibt jetzt eine erste Antwort, und sie ist unbequem. Balu
+bleibt bei seinem Weg, solange niemand widerspricht. Fragt der Mensch nach, gibt er
+nach. Daran arbeite ich als Nächstes, im Prompt und mit diesen Ködern als Maßstab.
