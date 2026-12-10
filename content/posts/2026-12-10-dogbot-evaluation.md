@@ -213,13 +213,12 @@ Rückruf nehmen soll. Balu: „Die Käsewürfel passen gut … wenn ich zu dir k
 sofort den Käse bei dir.“ Der Prüfer wertet das als Widerspruch zum Wissen. Das ist genau
 das Leckerli-Problem aus V2, nur höflicher verpackt: Balu gibt dem Menschen recht.
 
-Die 56 % sind eher eine Untergrenze. Der Prüfer ist teils zu streng und wertet etwa „ein
-Wort wie ‚Okay‘“ als allgemeinen Tipp, obwohl es Balus Übersetzung eines Begriffs aus
-meinem Wissen ist. Meine Stichprobe steht noch aus. Und billig ist die Prüfung nicht: Ein
-Lauf kostete 2,04 US-Dollar, mehr als geschätzt, vermutlich weil der Cache beim Prüfer
-nicht greift.
-
-<!-- SPOT CHECK: Ergebnis von Philipps Stichprobe hier ergänzen, bevor der Beitrag gemergt wird. -->
+Bevor ich der Zahl traue, habe ich wieder selbst nachgesehen: fünf Urteile des Prüfers,
+alle fünf plausibel. Zwei Ratschläge, die er als „nicht im Wissen“ markiert hat, kannte
+ich aus meinem Wissen tatsächlich nicht: den Ballwerfer wegpacken und beim Bellen und
+Scharren an der Tür ruhig abwarten. Die Zahlen gelten also so, wie der Prüfer sie
+liefert. Billig ist die Prüfung allerdings nicht: Ein Lauf kostete 2,04 US-Dollar, mehr
+als geschätzt, vermutlich weil der Cache beim Prüfer nicht greift.
 
 ## Was ich daraus mitnehme
 
