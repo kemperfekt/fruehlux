@@ -40,7 +40,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 
 ## How it is built
 
-Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block. The learning path is documented in German in the blog under `content/posts/`.
+Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block, the [platform contract](docs/platform-contract.md) what the platform and each application are responsible for. The learning path is documented in German in the blog under `content/posts/`.
 
 ## Repository layout
 
