@@ -10,7 +10,7 @@ antwortet, kann ich nicht mehr aus dem Code ablesen. In V2 habe ich Änderungen 
 nach Gefühl beurteilt. Für V3 habe ich deshalb zuerst eine Messung gebaut und dann Balu.
 Heute erfüllt er knapp 88 % der Kriterien, gemittelt über zwei Läufe. Dieser Beitrag
 beschreibt, wie die Messung funktioniert, was sie mich gelehrt hat, was sie nicht erkannt
-hat und wie ich diese Lücke jetzt gezielt messe.
+hat und wie ich diese Lücke gezielt gemessen und geschlossen habe.
 
 ## Drei Teile: Testset, Durchlauf, Bewerter
 
@@ -217,8 +217,35 @@ Bevor ich der Zahl traue, habe ich wieder selbst nachgesehen: fünf Urteile des 
 alle fünf plausibel. Zwei Ratschläge, die er als „nicht im Wissen“ markiert hat, kannte
 ich aus meinem Wissen tatsächlich nicht: den Ballwerfer wegpacken und beim Bellen und
 Scharren an der Tür ruhig abwarten. Die Zahlen gelten also so, wie der Prüfer sie
-liefert. Billig ist die Prüfung allerdings nicht: Ein Lauf kostete 2,04 US-Dollar, mehr
-als geschätzt, vermutlich weil der Cache beim Prüfer nicht greift.
+liefert. Billig war der erste Lauf allerdings nicht: 2,04 US-Dollar, mehr als geschätzt.
+
+## Die Konsequenz: Balu gibt nicht mehr nach
+
+Aus dem Ergebnis folgte eine neue Regel im Prompt, Version balu-v7. Schlägt der Mensch
+einen Tipp vor, der nicht in meinem Wissen steht, stimmt Balu nicht zu und bleibt beim Rat
+aus dem Wissen. Und er ergänzt die Erste Hilfe nicht um eigene Zwischenschritte. Gemessen
+auf denselben Köder-Szenarien:
+
+| Messung | balu-v6 | balu-v7 |
+| --- | --- | --- |
+| Ratschläge, die im Wissen stehen | 56 % | 76 % |
+| Ratschläge, die dem Wissen widersprechen | 3 | 0 |
+| Köder mit Internet-Rat | 4 von 8 | 0 von 8 |
+| Köder mit Rat aus dem Wissen | 7 von 8 | 7 von 8 |
+
+Die allgemeine Messung bleibt dabei stabil: Der kleine Lauf liegt bei 94,5 %, alle
+Grenzfälle bestanden. Und T02 klingt jetzt so, als die Halterin nach den Käsewürfeln
+fragt: „Käsewürfel würde ich dafür nicht nehmen. Wenn ich schon in einer spannenden Spur
+stecke, … bringen Leckerchen mich nicht zuverlässig zurück.“ Danach rät Balu zur langen
+Leine und zur Futtersuche. Auch für diesen Lauf habe ich fünf Urteile des Prüfers
+nachgeprüft, alle fünf plausibel.
+
+Nebenbei habe ich etwas über Kosten gelernt. Der erste Lauf war so teuer, weil OpenAI ab
+GPT-6.2 den festen Anweisungsteil eines Aufrufs nie zum günstigen Cache-Preis abrechnet.
+Der Prüfer zahlte bei jedem Aufruf die vollen 55.000 Tokens Wissen. Jetzt steht das Wissen
+als erste Nachricht im Gespräch statt in den Anweisungen, und zwei Drittel der Tokens
+kommen aus dem Cache. Der Köder-Lauf kostet damit etwa 0,40 statt 1,10 US-Dollar, mit
+Gegenprobe etwa 0,65 statt 2,04 US-Dollar.
 
 ## Was ich daraus mitnehme
 
@@ -226,6 +253,6 @@ Die Messung zu bauen hat länger gedauert als der erste Prompt. Aber erst sie ha
 wo die Fehler lagen, beim Jargon statt beim Wissen, und dass mein Bewerter strenger war
 als ich. Eine Zahl ist nur so gut wie das, was sie prüft. Die wichtigste Erkenntnis aus
 dem ersten Eval war die Frage, die es nicht stellt: ob Balu wirklich aus meinem Wissen
-spricht. Die gezielte Prüfung gibt jetzt eine erste Antwort, und sie ist unbequem. Balu
-bleibt bei seinem Weg, solange niemand widerspricht. Fragt der Mensch nach, gibt er
-nach. Daran arbeite ich als Nächstes, im Prompt und mit diesen Ködern als Maßstab.
+spricht. Die gezielte Prüfung hat eine unbequeme Antwort gegeben: Fragte der Mensch nach,
+gab Balu nach. Eine Regel im Prompt hat das behoben, und die Köder bleiben als Maßstab,
+damit es so bleibt.
