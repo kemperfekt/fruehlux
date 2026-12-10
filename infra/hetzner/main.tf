@@ -69,9 +69,13 @@ resource "hcloud_server" "k3s" {
   firewall_ids = [hcloud_firewall.server.id]
   labels       = local.labels
 
+  # The fixed addresses from ip.tf, so that a new server takes them (ADR-0018).
+  # Used only when a server is created: see ignore_changes below.
   public_net {
     ipv4_enabled = true
+    ipv4         = hcloud_primary_ip.ipv4.id
     ipv6_enabled = true
+    ipv6         = hcloud_primary_ip.ipv6.id
   }
 
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
@@ -85,6 +89,10 @@ resource "hcloud_server" "k3s" {
     # cloud-init runs only at first boot. A new auth key, k3s version or Flux
     # step must not replace the server and destroy the cluster; such changes
     # take effect when the cluster is next recreated (Destroy cluster, then apply).
-    ignore_changes = [user_data, ssh_keys, image]
+    # public_net: the running server already holds the fixed addresses, but
+    # its state records them as 0. Updating public_net in place would power the
+    # server off, unassign the address and try to delete it, so the link only
+    # applies to a newly created server.
+    ignore_changes = [user_data, ssh_keys, image, public_net]
   }
 }
