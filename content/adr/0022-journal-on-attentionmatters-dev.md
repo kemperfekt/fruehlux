@@ -36,12 +36,13 @@ The posts move to `kemperfekt/sites` and are rendered as the journal of `attenti
 
 **Chosen option:** Option B – Blog moves to kemperfekt/sites (owner, 2026-12-10).
 
+- Only the posts since the realignment (December 2026) move. The posts from February 2026 belong to the earlier, abandoned scope (AWS, DORA) and stay in `content/posts/` as an archive (owner, 2026-12-10).
 - Posts keep their file names, publication dates and text. Their Git history stays in this repository; in `kemperfekt/sites` it starts with the move.
 - Each post names its project in the front matter (`project: fruehlux | klarflux | halokline | WuffChat`). The journal lists all posts as one stream; each project page lists its own.
 - The posts stay German and are marked `lang="de"` on an otherwise English site.
 - Before the move, every post is read once for personal data, as the pages of `kemperfekt/sites` allow only what the owner approved.
 - `fruehlux.de`, `klarflux.de` and `halokline.de` get their host rules and TLS hosts in `apps/sites/ingress.yaml`, with certificates from Let's Encrypt production straight away, as the staging run for `attentionmatters.dev` proved the setup.
-- `content/posts/` and the post image leave this repository; README and docs point to the journal. ADRs and learning notes stay here.
+- The moved posts and their image leave this repository; README and docs point to the journal. ADRs and learning notes stay here.
 
 ---
 
@@ -56,7 +57,7 @@ The posts move to `kemperfekt/sites` and are rendered as the journal of `attenti
 - The blog's Git history is split between two repositories.
 
 **Risks:**
-- Older posts from the private phase become easier to find. Mitigated by reading them before the move.
+- None beyond the above; all posts were read for personal data before the move, none was found.
 
 ---
 
