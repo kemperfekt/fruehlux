@@ -31,7 +31,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | GitOps with Flux, SOPS secrets, DogBot as first application ([ADR-0017](content/adr/0017-gitops-with-flux-and-sops.md)) | DogBot running since 2026-12-09, reachable inside the cluster only; story 5 closes after the walkthrough |
 | Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](content/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
 | GitHub login in front of unreleased applications ([ADR-0019](content/adr/0019-platform-login-with-github.md)) | In progress (story 6) |
-| Landing pages for the brand domains from kemperfekt/sites ([ADR-0020](content/adr/0020-landing-pages-from-one-repository.md), #63) | attentionmatters.dev in progress |
+| Landing pages for the brand domains from kemperfekt/sites ([ADR-0020](content/adr/0020-landing-pages-from-one-repository.md), [ADR-0022](content/adr/0022-journal-on-attentionmatters-dev.md), #63) | attentionmatters.dev in progress |
 | Observability | Planned |
 
 ## Project history
