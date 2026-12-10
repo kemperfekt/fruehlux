@@ -15,7 +15,7 @@ Guiding rule: **the platform provides what every application needs in the same w
 | Secrets | Stores and encrypts them (SOPS, workflow *Encrypt secrets*), delivers them as environment variables | Names the secrets it needs; never puts them in the image, the repository or the frontend |
 | Domain, TLS, routing | DNS records, certificates (Let's Encrypt), routing by host name, HTTP→HTTPS, `www` redirect (ADR-0018) | Names its domain and the paths it serves |
 | Security headers | HSTS, `nosniff`, referrer policy, frame protection on every route | Its own Content-Security-Policy, if it serves HTML |
-| Access before release | GitHub login in front of the route; only the owner gets through (ADR-0019) | Asks for release; the owner releases by merging the pull request that removes the login |
+| Access before release | GitHub login in front of the route; only the owner gets through (ADR-0020) | Asks for release; the owner releases by merging the pull request that removes the login |
 | Abuse protection | Login before release; later a coarse rate limit per client address at the ingress | Its own business limits (messages, size, cost per day), because only it knows its costs |
 | Health | Uses the health endpoint for readiness and liveness; an availability check from outside and an alert (story 8) | Provides a cheap health endpoint that calls no paid service |
 | Logs and metrics | Collects standard output of every application, dashboards, alerts (story 8) | Logs to standard output, without secrets or personal data |

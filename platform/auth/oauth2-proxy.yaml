@@ -1,4 +1,4 @@
-# oauth2-proxy lets only the GitHub account kemperfekt through (ADR-0019).
+# oauth2-proxy lets only the GitHub account kemperfekt through (ADR-0020).
 # Traefik asks it before every request of a route that uses the middleware
 # "auth-github-login"; it answers 202 for the owner and sends everyone else
 # to GitHub's sign-in.

@@ -38,9 +38,9 @@ Check from anywhere: `dig +short A <host>` and `dig +short AAAA <host>`.
 2. The owner sets the DNS records; the pull request merges once DNS answers.
 3. When the staging certificate is ready, switch the annotation to `letsencrypt-production` and delete the old secret so cert-manager issues a new one.
 
-## GitHub login (ADR-0019)
+## GitHub login (ADR-0020)
 
-- Protect a route: add `auth-github-login@kubernetescrd` to its `traefik.ingress.kubernetes.io/router.middlewares` annotation and add its host to `platform/auth/callbacks.yaml` and to `whitelist-domain` in `platform/auth/oauth2-proxy.yaml`. A GitHub OAuth app accepts one callback host (`https://wuffchat.de/oauth2/callback` today); a second host needs a GitHub App instead (ADR-0019).
+- Protect a route: add `auth-github-login@kubernetescrd` to its `traefik.ingress.kubernetes.io/router.middlewares` annotation and add its host to `platform/auth/callbacks.yaml` and to `whitelist-domain` in `platform/auth/oauth2-proxy.yaml`. A GitHub OAuth app accepts one callback host (`https://wuffchat.de/oauth2/callback` today); a second host needs a GitHub App instead (ADR-0020).
 - Credentials: the owner stores `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET` as secrets of the environment `production`, then runs *Encrypt secrets*. Each run generates a new cookie secret, which only signs the owner out.
 - Check after a change: a private browser window must land on GitHub's sign-in; a signed-in account other than `kemperfekt` must get 403.
 - Release an application: remove the middleware from its route by pull request.

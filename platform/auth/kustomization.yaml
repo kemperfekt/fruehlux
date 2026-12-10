@@ -1,5 +1,5 @@
 # GitHub login in front of applications that are not released yet
-# (ADR-0019). The encrypted credentials are added by the workflow
+# (ADR-0020). The encrypted credentials are added by the workflow
 # "Encrypt secrets" once the owner has stored them.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

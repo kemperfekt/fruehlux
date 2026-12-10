@@ -7,7 +7,7 @@
 #   GHCR_PULL_TOKEN     optional: classic token with read:packages, only while the
 #                       DogBot image is private; without it no pull secret is written
 #   OAUTH_CLIENT_ID     optional, with OAUTH_CLIENT_SECRET: the GitHub OAuth app of
-#                       the platform login (ADR-0019); the cookie secret is generated
+#                       the platform login (ADR-0020); the cookie secret is generated
 # Writes encrypted files under apps/dogbot/ and platform/auth/ and lists them in
 # their kustomizations.
 # Plain values only ever exist in a private temporary directory.
@@ -71,7 +71,7 @@ for file in "${files[@]}"; do
     sed -i "/^  - network-policy.yaml$/a\\  - $file" "$app/kustomization.yaml"
 done
 
-# Platform login (ADR-0019), once the owner has stored the OAuth app.
+# Platform login (ADR-0020), once the owner has stored the OAuth app.
 auth=platform/auth
 if [ -n "${OAUTH_CLIENT_ID:-}" ]; then
   : "${OAUTH_CLIENT_SECRET:?OAUTH_CLIENT_SECRET is missing}"
