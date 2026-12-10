@@ -63,6 +63,15 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 - Destroy: *Actions → Destroy cluster*, type `hetzner`. Afterwards remove the device `fruehlux-k3s` in the Tailscale admin console, so that a new server gets the same name.
 - Recreate: run *Actions → Terraform* on `main` by hand.
 
+## Log retention
+
+No log on the server is older than 14 days ([ADR-0021](../../content/adr/0021-log-retention-14-days.md)). Check over Tailscale SSH:
+
+- `systemctl list-timers fruehlux-log-retention` shows the last and next run; `journalctl -u fruehlux-log-retention` its output.
+- `journalctl --header | grep -i 'head timestamp'` and `ls -l /var/log` show nothing older than 14 days.
+
+The limits come from cloud-init and apply only to a server created after ADR-0021 was merged.
+
 ## Typical failures
 
 | Symptom | Cause | Remedy |

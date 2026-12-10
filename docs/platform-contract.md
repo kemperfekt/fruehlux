@@ -18,7 +18,7 @@ Guiding rule: **the platform provides what every application needs in the same w
 | Access before release | GitHub login in front of the route; only the owner gets through (ADR-0019) | Asks for release; the owner releases by merging the pull request that removes the login |
 | Abuse protection | Login before release; later a coarse rate limit per client address at the ingress | Its own business limits (messages, size, cost per day), because only it knows its costs |
 | Health | Uses the health endpoint for readiness and liveness; an availability check from outside and an alert (story 8) | Provides a cheap health endpoint that calls no paid service |
-| Logs and metrics | Collects standard output of every application, dashboards, alerts (story 8) | Logs to standard output, without secrets or personal data |
+| Logs and metrics | Collects standard output of every application, dashboards, alerts (story 8); deletes every log after 14 days (ADR-0021) | Logs to standard output, without secrets or personal data |
 | Functional checks | Runs none: a check that calls a paid service on every rollout costs money and belongs to the application | Tests its function in its own CI before publishing; the owner checks it in production through its user interface |
 | State | None by default; a database, volume or backup needs an owner decision (ADR) | Is stateless unless agreed otherwise |
 | User interface and login of users | – (the platform login only gates unreleased applications) | Builds its own frontend; user accounts, if ever needed, are the application's decision |

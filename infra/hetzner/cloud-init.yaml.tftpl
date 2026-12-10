@@ -8,6 +8,71 @@ packages:
   - unattended-upgrades
   - age
 
+# Log retention (ADR-0021): no log on the server is older than 14 days.
+write_files:
+  # journald: one file per day, archived files deleted after 13 days.
+  - path: /etc/systemd/journald.conf.d/90-retention.conf
+    content: |
+      [Journal]
+      MaxFileSec=1day
+      MaxRetentionSec=13day
+  # containerd's own log from k3s, which nothing else rotates.
+  - path: /etc/logrotate.d/k3s-containerd
+    content: |
+      /var/lib/rancher/k3s/agent/containerd/containerd.log {
+        daily
+        rotate 13
+        copytruncate
+        compress
+        delaycompress
+        missingok
+        notifempty
+      }
+  # Container logs: the kubelet rotates them by size only, so a quiet
+  # container keeps lines for months. Daily: delete rotated files and the
+  # lines of current files that are older than 14 days.
+  - path: /usr/local/sbin/fruehlux-log-retention
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      cutoff=$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%S)
+      # Files not written for 14 days hold only older lines. The journal
+      # manages itself; current container logs stay open and are emptied below.
+      find /var/log -type f -mtime +13 -not -path '/var/log/journal/*' \
+        -not -path '/var/log/pods/*.log' -delete
+      find /var/lib/rancher/k3s/agent/containerd -maxdepth 1 -type f \
+        -name 'containerd.log.*' -mtime +13 -delete
+      # Current container logs: every line starts with an RFC 3339 UTC time.
+      find /var/log/pods -type f -name '*.log' -print0 |
+        while IFS= read -r -d '' f; do
+          first=$(head -c 19 "$f")
+          if [[ -n "$first" && "$first" < "$cutoff" ]]; then
+            tmp=$(mktemp)
+            awk -v c="$cutoff" 'substr($0, 1, 19) >= c' "$f" >"$tmp"
+            # Truncate and rewrite in place: containerd keeps the file open
+            # and appends. Lines written during these milliseconds are lost.
+            cat "$tmp" >"$f"
+            rm -f "$tmp"
+          fi
+        done
+  - path: /etc/systemd/system/fruehlux-log-retention.service
+    content: |
+      [Unit]
+      Description=Delete logs older than 14 days (ADR-0021)
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/fruehlux-log-retention
+  - path: /etc/systemd/system/fruehlux-log-retention.timer
+    content: |
+      [Unit]
+      Description=Daily log retention (ADR-0021)
+      [Timer]
+      OnCalendar=daily
+      Persistent=true
+      [Install]
+      WantedBy=timers.target
+
 runcmd:
   # Tailscale from its official package repository; Tailscale SSH replaces sshd.
   - curl -fsSL https://tailscale.com/install.sh | sh
@@ -28,3 +93,9 @@ runcmd:
   - k3s kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/root/age.key
   - shred -u /root/age.key
   - curl -fsSL ${flux_base_url}/gotk-sync.yaml | k3s kubectl apply -f -
+  # Log retention (ADR-0021): apply the journald limits, rotate the system
+  # logs daily and keep 13 old files, start the daily clean-up.
+  - systemctl restart systemd-journald
+  - sed -i -E 's/^([[:space:]]*)(weekly|monthly)$/\1daily/; s/^([[:space:]]*)rotate [0-9]+$/\1rotate 13/' /etc/logrotate.conf /etc/logrotate.d/*
+  - systemctl daemon-reload
+  - systemctl enable --now fruehlux-log-retention.timer
