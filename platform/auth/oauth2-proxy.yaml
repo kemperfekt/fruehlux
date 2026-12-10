@@ -1,0 +1,64 @@
+# oauth2-proxy lets only the GitHub account kemperfekt through (ADR-0019).
+# Traefik asks it before every request of a route that uses the middleware
+# "auth-github-login"; it answers 202 for the owner and sends everyone else
+# to GitHub's sign-in.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: auth
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: oauth2-proxy
+  namespace: auth
+spec:
+  interval: 12h
+  url: https://oauth2-proxy.github.io/manifests
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: oauth2-proxy
+  namespace: auth
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: oauth2-proxy
+      version: "10.x"
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+  values:
+    config:
+      # client-id, client-secret, cookie-secret (workflow "Encrypt secrets")
+      existingSecret: oauth2-proxy
+    extraArgs:
+      provider: github
+      github-user: kemperfekt
+      email-domain: "*"
+      upstream: static://202
+      reverse-proxy: true
+      skip-provider-button: true
+      cookie-secure: true
+      cookie-samesite: lax
+      whitelist-domain: wuffchat.de
+    resources:
+      requests: {cpu: 10m, memory: 24Mi}
+      limits: {memory: 64Mi}
+---
+# The middleware applications add to their route. Unauthenticated requests
+# get oauth2-proxy's redirect to GitHub; allowed requests pass on.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: github-login
+  namespace: auth
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.auth.svc.cluster.local/
+    trustForwardHeader: true
+    authResponseHeaders:
+      - X-Auth-Request-User
+      - X-Auth-Request-Email

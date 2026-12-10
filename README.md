@@ -30,6 +30,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](content/adr/0015-k3s-server-provisioning-and-access.md)) | Done, running since 2026-12-08 |
 | GitOps with Flux, SOPS secrets, DogBot as first application ([ADR-0017](content/adr/0017-gitops-with-flux-and-sops.md)) | DogBot running since 2026-12-09, reachable inside the cluster only; story 5 closes after the walkthrough |
 | Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](content/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
+| GitHub login in front of unreleased applications ([ADR-0019](content/adr/0019-platform-login-with-github.md)) | In progress (story 6) |
 | Observability | Planned |
 
 ## Project history
@@ -39,7 +40,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 
 ## How it is built
 
-Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block. The learning path is documented in German in the blog under `content/posts/`.
+Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block, the [platform contract](docs/platform-contract.md) what the platform and each application are responsible for. The learning path is documented in German in the blog under `content/posts/`.
 
 ## Repository layout
 

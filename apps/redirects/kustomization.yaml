@@ -1,0 +1,8 @@
+# Domains that only redirect to another domain (ADR-0018). No application
+# runs here: Traefik answers the redirect itself.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: redirects
+resources:
+  - namespace.yaml
+  - attentionmatters-de.yaml
