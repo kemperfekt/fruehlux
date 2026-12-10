@@ -85,3 +85,24 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** pull requests opened with the built-in `GITHUB_TOKEN` start no workflows, so they would never get the required checks.
 - **Strengths and weaknesses:** every automatic change passes the same checks as any other; the app's key is one more long-lived secret that can write to this repository.
 - **What goes wrong:** the key is missing or revoked, the workflows fail at *Create bot token*.
+
+## Fixed public addresses
+
+- **Purpose:** one IPv4 and one IPv6 address that DNS points to and that survive a server replacement ([ADR-0018](../content/adr/0018-ingress-and-tls.md)).
+- **Why:** without them every rebuild would change the address and break DNS until updated by hand; a load balancer would cost about 6 EUR a month.
+- **Strengths and weaknesses:** no extra cost while a server exists; *Destroy cluster* keeps them. They are protected against deletion, so removing them is a deliberate two-step change.
+- **What goes wrong:** a rebuilt server comes up without them if the link in Terraform is missing; DNS then points nowhere, visible in the plan and in an external check (story 8).
+
+## Traefik
+
+- **Purpose:** the single entry from the internet: terminates TLS, redirects HTTP to HTTPS, sets default security headers and routes by host name to each application.
+- **Why:** bundled with k3s and already running; ingress-nginx is no longer maintained, Envoy Gateway would add components and memory.
+- **Strengths and weaknesses:** configured from Git through a `HelmChartConfig`; supports the Gateway API for later. Its version follows k3s.
+- **What goes wrong:** a wrong route or middleware answers 404 or 502 for one host; visible in Traefik's access log ([runbook](runbooks/ingress.md)).
+
+## cert-manager
+
+- **Purpose:** obtains and renews Let's Encrypt certificates for every host name of an `Ingress`.
+- **Why:** certificates become Kubernetes objects that can be checked; Traefik's own ACME client would need a persistent volume.
+- **Strengths and weaknesses:** automatic renewal, same tool as in large platforms; three more pods and a dependency on Let's Encrypt.
+- **What goes wrong:** a challenge fails (DNS wrong, port 80 blocked); the `Certificate` reports not ready ([runbook](runbooks/ingress.md)).

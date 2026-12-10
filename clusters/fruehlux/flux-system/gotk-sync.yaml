@@ -1,5 +1,6 @@
 # Flux syncs the cluster from this repository (ADR-0017). The repository is
-# public, so no credential is needed. Only clusters/ and apps/ are read.
+# public, so no credential is needed. Only clusters/, platform/ and apps/ are
+# read.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -13,6 +14,7 @@ spec:
   ignore: |
     /*
     !/clusters/
+    !/platform/
     !/apps/
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1

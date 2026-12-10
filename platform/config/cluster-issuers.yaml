@@ -1,0 +1,31 @@
+# Let's Encrypt over HTTP-01 through Traefik (ADR-0018). Every new host name
+# is tested against staging first to stay clear of production rate limits.
+# No e-mail address: Let's Encrypt no longer sends expiry mails; expiry is
+# watched by the cluster (story 8).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-staging-account
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-production
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-production-account
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik

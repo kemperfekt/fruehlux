@@ -1,7 +1,8 @@
 name: Destroy cluster
 
-# Destroys the Hetzner stack (server, firewall, keys). Started by hand only;
-# the stack name must be typed to confirm (ADR-0014).
+# Destroys the Hetzner stack (server, firewall, keys) but keeps the fixed
+# public addresses that DNS points to (ADR-0018). Started by hand only; the
+# stack name must be typed to confirm (ADR-0014).
 
 on:
   workflow_dispatch:
@@ -51,4 +52,8 @@ jobs:
         working-directory: infra/hetzner
         run: |
           terraform init -no-color
-          terraform destroy -no-color -auto-approve -lock-timeout=2m
+          terraform destroy -no-color -auto-approve -lock-timeout=2m \
+            -target=hcloud_server.k3s \
+            -target=hcloud_firewall.server \
+            -target=hcloud_ssh_key.no_login \
+            -target=tailscale_tailnet_key.server

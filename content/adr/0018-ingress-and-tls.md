@@ -1,12 +1,12 @@
 ---
 title: "ADR-0018: Public entry with a fixed IP, Traefik and cert-manager"
 date: 2026-12-10
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0018 – Public entry with a fixed IP, Traefik and cert-manager
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-10
 **Author:** kemperfekt
 
