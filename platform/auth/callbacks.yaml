@@ -1,6 +1,8 @@
 # GitHub sends the signed-in owner back to /oauth2/callback on the
 # application's own host; these routes take that path to oauth2-proxy.
 # The certificate is the application's, which Traefik picks by host name.
+# app.wuffchat.de is prepared for the chat (ADR-0023); it routes once its
+# DNS records exist.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -9,7 +11,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: wuffchat.de
+    - host: app.wuffchat.de
       http:
         paths:
           - path: /oauth2

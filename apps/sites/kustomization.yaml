@@ -1,0 +1,14 @@
+# Landing pages (kemperfekt/sites). The image tag is bumped by the workflow
+# "Update images".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sites
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - network-policy.yaml
+  - ingress.yaml
+images:
+  - name: ghcr.io/kemperfekt/sites
+    newTag: main-20261211081004-7a1101f

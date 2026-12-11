@@ -1,5 +1,5 @@
 # DogBot (kemperfekt/dogbot). Requirements: docs/deployment/ in that repository.
-# The image tag is bumped by the workflow "Update DogBot image"; encrypted
+# The image tag is bumped by the workflow "Update images"; encrypted
 # secrets are added by the workflow "Encrypt secrets".
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -9,8 +9,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - network-policy.yaml
-  - ingress.yaml
   - secret.sops.yaml
 images:
   - name: ghcr.io/kemperfekt/dogbot
-    newTag: main-20261210151337-7ca6f40
+    newTag: main-20261211075326-b93037a

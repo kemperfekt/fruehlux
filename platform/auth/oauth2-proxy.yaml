@@ -43,7 +43,7 @@ spec:
       skip-provider-button: true
       cookie-secure: true
       cookie-samesite: lax
-      whitelist-domain: wuffchat.de
+      whitelist-domain: app.wuffchat.de
     resources:
       requests: {cpu: 10m, memory: 24Mi}
       limits: {memory: 64Mi}

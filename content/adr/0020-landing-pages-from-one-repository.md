@@ -1,12 +1,12 @@
 ---
-title: "ADR-0019: Landing pages for the brand domains from one repository"
+title: "ADR-0020: Landing pages for the brand domains from one repository"
 date: 2026-12-10
-status: Proposed
+status: Accepted
 ---
 
-# ADR-0019 – Landing pages for the brand domains from one repository
+# ADR-0020 – Landing pages for the brand domains from one repository
 
-**Status:** Proposed
+**Status:** Accepted (owner merge of PR #64, 2026-12-10; renumbered from 0019, which was taken twice)
 **Date:** 2026-12-10
 **Author:** kemperfekt
 
