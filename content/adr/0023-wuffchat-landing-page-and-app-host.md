@@ -62,6 +62,8 @@ The owner chose it on 2026-12-10 as the smallest step that follows the pattern o
 - `apps/dogbot/ingress.yaml`, `platform/auth/callbacks.yaml` and `whitelist-domain` in `platform/auth/oauth2-proxy.yaml` move to `app.wuffchat.de`; `wuffchat.de` and `www.wuffchat.de` join `apps/sites/ingress.yaml` with a certificate from Let's Encrypt production.
 - The login still admits only the owner (ADR-0019). Signing in other dog owners is a separate decision (accounts, privacy, cost limits).
 
+- Interim (owner, 2026-12-11): the project page goes live first, without the button. Until the DNS records and the callback for `app.wuffchat.de` exist, the DogBot application has no public host; it keeps running inside the cluster. The button is added when the chat moves.
+
 **Risks:**
 - Order matters: the DNS record and the OAuth callback must be in place before the DogBot ingress moves, or the owner cannot reach the chat until they are. The runbook lists the steps.
 
