@@ -44,6 +44,13 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Strengths and weaknesses:** about 17 EUR a month, created in minutes; one server means no high availability, and k3s upgrades are manual. Allowed server types are capped in code.
 - **What goes wrong:** the server type is sold out (apply fails with `resource_unavailable`), or a change to cloud-init would replace the server; both show up in the plan or the apply log.
 
+## Log retention on the server
+
+- **Purpose:** no log on the server is older than 14 days, as the sites' privacy statements promise ([ADR-0021](../content/adr/0021-log-retention-14-days.md)); story 8 keeps the same limit in Loki.
+- **Why:** set by cloud-init with the host's own tools (journald, logrotate, a systemd timer) instead of a cluster job with write access to the host.
+- **Strengths and weaknesses:** holds for every application without work on its side; takes effect only on a newly created server, and the timer is own code.
+- **What goes wrong:** the timer stops and logs grow beyond 14 days unnoticed; checked with `systemctl list-timers fruehlux-log-retention` ([runbook](runbooks/cluster.md)).
+
 ## Tailscale
 
 - **Purpose:** a private network between the owner's devices and the server, so that SSH and the Kubernetes API need no open port on the internet.

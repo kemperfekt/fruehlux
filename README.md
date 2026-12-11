@@ -31,6 +31,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | GitOps with Flux, SOPS secrets, DogBot as first application ([ADR-0017](content/adr/0017-gitops-with-flux-and-sops.md)) | DogBot running since 2026-12-09, reachable inside the cluster only; story 5 closes after the walkthrough |
 | Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](content/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
 | GitHub login in front of unreleased applications ([ADR-0019](content/adr/0019-platform-login-with-github.md)) | In progress (story 6) |
+| Logs kept for at most 14 days ([ADR-0021](content/adr/0021-log-retention-14-days.md)) | Proposed; applies from the next server creation |
 | Landing pages from kemperfekt/sites ([ADR-0020](content/adr/0020-landing-pages-from-one-repository.md), [ADR-0022](content/adr/0022-journal-on-attentionmatters-dev.md), [ADR-0023](content/adr/0023-wuffchat-landing-page-and-app-host.md), [ADR-0024](content/adr/0024-project-pages-under-attentionmatters-dev.md), #63) | attentionmatters.dev served with the project pages under its own paths; fruehlux.de, klarflux.de, halokline.de and wuffchat.de redirect there (ADR-0024 proposed) |
 | Observability | Planned |
 

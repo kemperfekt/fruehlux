@@ -19,7 +19,7 @@ Every story starts from a goal and frame set by the owner, is delivered autonomo
 | 5 | GitOps | Applications delivered from this repository |
 | 6 | Ingress and TLS | Public domain with certificates |
 | 7 | Applications | Placeholder service and the project blog on the cluster |
-| 8 | Observability | Metrics, dashboards, logs, one alert; scheduled drift check |
+| 8 | Observability | Metrics, dashboards, logs kept for 14 days (ADR-0021), one alert; scheduled drift check |
 | 9 | Runbook and incident drill | Zero-to-running and teardown documented; one drill with a deliberate fault; operations gate before the owner takes over operation (ADR-0013) |
 
 A public demo of Klarflux may replace or join the placeholder as the final story; decided on 2026-12-14.
