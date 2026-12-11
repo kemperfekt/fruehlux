@@ -11,4 +11,4 @@ resources:
   - ingress.yaml
 images:
   - name: ghcr.io/kemperfekt/sites
-    newTag: main-20261211123637-d420ae9
+    newTag: main-20261211130749-19b42b2
