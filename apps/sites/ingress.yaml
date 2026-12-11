@@ -1,10 +1,9 @@
-# The landing pages of kemperfekt/sites over HTTPS (ADR-0018, ADR-0020,
-# ADR-0022, ADR-0023): attentionmatters.dev and the project pages fruehlux.de,
-# klarflux.de, halokline.de and wuffchat.de. www redirects to the bare domain. Each domain
-# has its own certificate from Let's Encrypt production, so that one failing
-# domain does not hold up the others; cert-manager reissues when the issuer
-# changes (docs/runbooks/ingress.md). The pages set their own
-# Content-Security-Policy (kemperfekt/sites, deploy/nginx.conf).
+# The pages of kemperfekt/sites over HTTPS (ADR-0018, ADR-0020, ADR-0022,
+# ADR-0024): attentionmatters.dev with the journal and the project pages under
+# /fruehlux/, /klarflux/, /halokline/ and /wuffchat/. www redirects to the bare
+# domain. The project domains redirect to their page (apps/redirects/). The
+# pages set their own Content-Security-Policy (kemperfekt/sites,
+# deploy/nginx.conf).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -20,22 +19,6 @@ spec:
         - attentionmatters.dev
         - www.attentionmatters.dev
       secretName: attentionmatters-dev-tls
-    - hosts:
-        - fruehlux.de
-        - www.fruehlux.de
-      secretName: fruehlux-de-tls
-    - hosts:
-        - klarflux.de
-        - www.klarflux.de
-      secretName: klarflux-de-tls
-    - hosts:
-        - halokline.de
-        - www.halokline.de
-      secretName: halokline-de-tls
-    - hosts:
-        - wuffchat.de
-        - www.wuffchat.de
-      secretName: wuffchat-de-tls
   rules:
     - host: attentionmatters.dev
       http:
@@ -48,86 +31,6 @@ spec:
                 port:
                   name: http
     - host: www.attentionmatters.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: fruehlux.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: www.fruehlux.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: klarflux.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: www.klarflux.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: halokline.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: www.halokline.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: wuffchat.de
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sites
-                port:
-                  name: http
-    - host: www.wuffchat.de
       http:
         paths:
           - path: /

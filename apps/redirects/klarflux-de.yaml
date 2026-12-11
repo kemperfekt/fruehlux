@@ -1,0 +1,45 @@
+# klarflux.de and www.klarflux.de redirect permanently to the klarflux project page on
+# attentionmatters.dev, whatever the path (ADR-0024).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: klarflux-de
+  namespace: redirects
+spec:
+  secretName: klarflux-de-tls
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-production
+  dnsNames:
+    - klarflux.de
+    - www.klarflux.de
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: klarflux-de-to-project-page
+  namespace: redirects
+spec:
+  redirectRegex:
+    regex: ^https?://(www\.)?klarflux\.de/.*
+    replacement: https://attentionmatters.dev/klarflux/
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: klarflux-de
+  namespace: redirects
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`klarflux.de`) || Host(`www.klarflux.de`)
+      kind: Rule
+      middlewares:
+        - name: klarflux-de-to-project-page
+      services:
+        - name: noop@internal
+          kind: TraefikService
+  tls:
+    secretName: klarflux-de-tls
