@@ -1,12 +1,12 @@
 ---
 title: "ADR-0027: Release WuffChat without the login, protected by its own limits"
 date: 2026-12-11
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0027 – Release WuffChat without the login, protected by its own limits
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-11
 **Author:** kemperfekt
 
