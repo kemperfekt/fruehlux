@@ -1,0 +1,29 @@
+# WuffChat (DogBot) on app.wuffchat.de over HTTPS (ADR-0018, ADR-0023). Public,
+# without the GitHub login: DogBot protects itself with its own limits (trial
+# conversations, message and daily budget, origin check; ADR-0027). Traefik
+# passes the Host header and the real client address (externalTrafficPolicy:
+# Local), which the origin check and the IP limit need.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dogbot
+  namespace: dogbot
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - app.wuffchat.de
+      secretName: app-wuffchat-de-tls
+  rules:
+    - host: app.wuffchat.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dogbot
+                port:
+                  name: http

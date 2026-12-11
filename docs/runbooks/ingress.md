@@ -27,7 +27,7 @@ Host names in use:
 | `halokline.de`, `www.halokline.de` | redirect to `attentionmatters.dev/halokline/` (`apps/redirects/`, ADR-0024) | records set 2026-12-10 |
 | `klarflux.de`, `www.klarflux.de` | redirect to `attentionmatters.dev/klarflux/` (`apps/redirects/`, ADR-0024) | records set 2026-12-10 |
 | `wuffchat.de`, `www.wuffchat.de` | redirect to `attentionmatters.dev/wuffchat/` (`apps/redirects/`, ADR-0024) | 2026-12-10 |
-| `app.wuffchat.de` | WuffChat chat (DogBot), public without the GitHub login, protected by DogBot's own limits (ADR-0027, proposed; replaces the login of ADR-0023 for this host) | planned: records not set yet; then add `apps/dogbot/ingress.yaml` back with this host and without the login middleware |
+| `app.wuffchat.de` | WuffChat chat (DogBot), public without the GitHub login, protected by DogBot's own limits (ADR-0027), `apps/dogbot/ingress.yaml` | 2026-12-11 (live once its DNS records exist) |
 
 None of these domains sends or receives mail: each has `TXT v=spf1 -all` and `_dmarc TXT v=DMARC1; p=reject;`, so nobody can send mail in its name.
 
