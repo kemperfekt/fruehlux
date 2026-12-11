@@ -1,6 +1,6 @@
 # The landing pages of kemperfekt/sites over HTTPS (ADR-0018, ADR-0020,
-# ADR-0022): attentionmatters.dev and the project pages fruehlux.de,
-# klarflux.de and halokline.de. www redirects to the bare domain. Each domain
+# ADR-0022, ADR-0023): attentionmatters.dev and the project pages fruehlux.de,
+# klarflux.de, halokline.de and wuffchat.de. www redirects to the bare domain. Each domain
 # has its own certificate from Let's Encrypt production, so that one failing
 # domain does not hold up the others; cert-manager reissues when the issuer
 # changes (docs/runbooks/ingress.md). The pages set their own
@@ -32,6 +32,10 @@ spec:
         - halokline.de
         - www.halokline.de
       secretName: halokline-de-tls
+    - hosts:
+        - wuffchat.de
+        - www.wuffchat.de
+      secretName: wuffchat-de-tls
   rules:
     - host: attentionmatters.dev
       http:
@@ -104,6 +108,26 @@ spec:
                 port:
                   name: http
     - host: www.halokline.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sites
+                port:
+                  name: http
+    - host: wuffchat.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sites
+                port:
+                  name: http
+    - host: www.wuffchat.de
       http:
         paths:
           - path: /

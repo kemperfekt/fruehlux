@@ -26,7 +26,8 @@ Host names in use:
 | `fruehlux.de`, `www.fruehlux.de` | fruehlux project page (kemperfekt/sites), `apps/sites/ingress.yaml` | records set 2026-12-10 |
 | `halokline.de`, `www.halokline.de` | halokline project page (kemperfekt/sites), `apps/sites/ingress.yaml` | records set 2026-12-10 |
 | `klarflux.de`, `www.klarflux.de` | klarflux project page (kemperfekt/sites), `apps/sites/ingress.yaml` | records set 2026-12-10 |
-| `wuffchat.de`, `www.wuffchat.de` | WuffChat (DogBot), `apps/dogbot/ingress.yaml` | 2026-12-10 |
+| `wuffchat.de`, `www.wuffchat.de` | WuffChat project page (kemperfekt/sites), `apps/sites/ingress.yaml` (ADR-0023) | 2026-12-10 |
+| `app.wuffchat.de` | WuffChat chat (DogBot) behind the GitHub login (ADR-0023) | planned: records not set yet; then add `apps/dogbot/ingress.yaml` back with this host |
 
 None of these domains sends or receives mail: each has `TXT v=spf1 -all` and `_dmarc TXT v=DMARC1; p=reject;`, so nobody can send mail in its name.
 
@@ -40,7 +41,7 @@ Check from anywhere: `dig +short A <host>` and `dig +short AAAA <host>`.
 
 ## GitHub login (ADR-0019)
 
-- Protect a route: add `auth-github-login@kubernetescrd` to its `traefik.ingress.kubernetes.io/router.middlewares` annotation and add its host to `platform/auth/callbacks.yaml` and to `whitelist-domain` in `platform/auth/oauth2-proxy.yaml`. A GitHub OAuth app accepts one callback host (`https://wuffchat.de/oauth2/callback` today); a second host needs a GitHub App instead (ADR-0019).
+- Protect a route: add `auth-github-login@kubernetescrd` to its `traefik.ingress.kubernetes.io/router.middlewares` annotation and add its host to `platform/auth/callbacks.yaml` and to `whitelist-domain` in `platform/auth/oauth2-proxy.yaml`. A GitHub OAuth app accepts one callback host (`https://app.wuffchat.de/oauth2/callback`, ADR-0023); a second host needs a GitHub App instead (ADR-0019).
 - Credentials: the owner stores `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET` as secrets of the environment `production`, then runs *Encrypt secrets*. Each run generates a new cookie secret, which only signs the owner out.
 - Check after a change: a private browser window must land on GitHub's sign-in; a signed-in account other than `kemperfekt` must get 403.
 - Release an application: remove the middleware from its route by pull request.
