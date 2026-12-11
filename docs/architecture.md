@@ -116,7 +116,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Landing pages (kemperfekt/sites)
 
-- **Purpose:** serves the static landing pages of the brand domains, starting with attentionmatters.dev, from one image built in kemperfekt/sites ([ADR-0020](../content/adr/0020-landing-pages-from-one-repository.md)).
-- **Why:** one theme, one pipeline and one image for pages that share almost everything; a new site is a folder there and a host name here.
+- **Purpose:** serves attentionmatters.dev, with the journal and the project pages under their own paths, from one image built in kemperfekt/sites ([ADR-0020](../content/adr/0020-landing-pages-from-one-repository.md), [ADR-0024](../content/adr/0024-project-pages-under-attentionmatters-dev.md)). The project domains redirect to their page; Traefik answers those redirects in `apps/redirects/`.
+- **Why:** one theme, one pipeline and one image for pages that share almost everything; a new project page is a file there; a new site with its own domain is a folder there and a host name here.
 - **Strengths and weaknesses:** tiny (one nginx pod, 64 MiB limit, no outgoing connections), strict Content-Security-Policy set by the pages; one broken build blocks every site.
 - **What goes wrong:** the image cannot be pulled (package not public) or a host is missing in the image's nginx map; the pod stays in `ImagePullBackOff` or the host answers 404 ([runbook](runbooks/ingress.md)).
