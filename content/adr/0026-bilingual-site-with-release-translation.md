@@ -1,12 +1,12 @@
 ---
 title: "ADR-0026: attentionmatters.dev in German and English, English translated when a pull request is ready"
 date: 2026-12-11
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0026 – attentionmatters.dev in German and English, English translated when a pull request is ready
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-11
 **Author:** kemperfekt
 
