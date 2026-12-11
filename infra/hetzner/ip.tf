@@ -15,8 +15,9 @@ resource "hcloud_primary_ip" "ipv4" {
 
   lifecycle {
     prevent_destroy = true
-    # The server takes the address through its public_net block (main.tf).
-    ignore_changes = [assignee_id]
+    # The server takes the address through its public_net block (main.tf);
+    # while no server exists, Hetzner reports the address as unassigned.
+    ignore_changes = [assignee_id, assignee_type]
   }
 }
 
@@ -31,6 +32,6 @@ resource "hcloud_primary_ip" "ipv6" {
 
   lifecycle {
     prevent_destroy = true
-    ignore_changes  = [assignee_id]
+    ignore_changes  = [assignee_id, assignee_type]
   }
 }
