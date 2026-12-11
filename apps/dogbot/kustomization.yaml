@@ -13,4 +13,4 @@ resources:
   - secret.sops.yaml
 images:
   - name: ghcr.io/kemperfekt/dogbot
-    newTag: main-20261211094532-a7f29a9
+    newTag: main-20261211123019-82444b6
