@@ -1,12 +1,12 @@
 ---
 title: "ADR-0021: Keep logs for at most 14 days"
 date: 2026-12-10
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0021 – Keep logs for at most 14 days
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-10
 **Author:** kemperfekt
 
