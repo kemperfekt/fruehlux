@@ -1,4 +1,9 @@
+# The platform's age key (ADR-0028) encrypts the cluster's secrets; its private
+# half is sealed with AWS KMS in infra/hetzner/ (ADR-0030). Both stay the same
+# across rebuilds; tools/check_sops_recipients.py keeps the files in line.
 creation_rules:
+  - path_regex: ^infra/hetzner/sops-age-key\.sops\.json$
+    kms: arn:aws:kms:eu-central-1:033225839513:alias/fruehlux-sops
   - path_regex: ^(apps|platform)/.*\.sops\.yaml$
     encrypted_regex: ^(data|stringData)$
     age: age16fwcpvrrkxfh5f3fsszd6xpqpgpp5yqgryl6m0y4tgvu4v6ztczqcgrtjt

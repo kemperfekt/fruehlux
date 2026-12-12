@@ -79,7 +79,8 @@ data "aws_iam_policy_document" "plan" {
   }
 }
 
-# Apply: read and write the state of the Hetzner stack and its lock file.
+# Apply: read and write the state of the Hetzner stack and its lock file, and
+# use the KMS key of the platform's SOPS key.
 data "aws_iam_policy_document" "apply" {
   statement {
     actions   = ["s3:ListBucket"]
@@ -88,6 +89,11 @@ data "aws_iam_policy_document" "apply" {
   statement {
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     resources = [local.hetzner_state, "${local.hetzner_state}.tflock"]
+  }
+  # Seal and unseal the platform's SOPS age key (ADR-0030).
+  statement {
+    actions   = ["kms:Encrypt", "kms:Decrypt", "kms:DescribeKey"]
+    resources = [aws_kms_key.sops.arn]
   }
 }
 

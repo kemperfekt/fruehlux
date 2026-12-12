@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Encrypts DogBot's secrets for the cluster with SOPS and age (ADR-0017).
+# Encrypts DogBot's secrets for the cluster with SOPS and age (ADR-0017), for
+# the platform key named in .sops.yaml (ADR-0028), which stays the same across
+# rebuilds.
 #
 # Run by the workflow "Encrypt secrets". Reads from the environment:
-#   SOPS_AGE_RECIPIENT  public age key of the cluster (/etc/fruehlux-age-recipient)
 #   OPENAI_API_KEY   DogBot's model key
 #   GHCR_PULL_TOKEN     optional: classic token with read:packages, only while the
 #                       DogBot image is private; without it no pull secret is written
@@ -14,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${SOPS_AGE_RECIPIENT:?}" "${OPENAI_API_KEY:?}"
+: "${OPENAI_API_KEY:?}"
 files=(secret.sops.yaml)
 
 app=apps/dogbot
@@ -24,8 +25,6 @@ chmod 700 "$plain"
 
 # The rules in .sops.yaml (recipient, encrypted fields) apply to every file
 # under apps/; written first, so that they always name the current key.
-printf 'creation_rules:\n  - path_regex: ^(apps|platform)/.*\\.sops\\.yaml$\n    encrypted_regex: ^(data|stringData)$\n    age: %s\n' \
-  "$SOPS_AGE_RECIPIENT" > .sops.yaml
 
 encrypt() { # name [folder]
   local dir="${2:-$app}"
@@ -93,4 +92,4 @@ YAML
     echo "  - oauth2-proxy.sops.yaml" >> "$auth/kustomization.yaml"
 fi
 
-echo "Encrypted secrets written for recipient $SOPS_AGE_RECIPIENT"
+echo "Encrypted secrets written for recipient $(sed -n 's/^ *age: //p' .sops.yaml)"

@@ -24,6 +24,10 @@ Every story starts from a goal and frame set by the owner, is delivered autonomo
 
 A public demo of Klarflux may replace or join the placeholder as the final story; decided on 2026-12-14.
 
+## Release Candidate 1
+
+After the MVP, the platform becomes stable in two steps ([ADR-0029](../content/adr/0029-release-candidate-1-criteria.md)): `v1.0.0-rc.1` once every release criterion is met (use, operation, security and cost), `v1.0.0` after 14 days without a blocking incident. Besides stories 8 and 9 this needs the rebuild without manual steps ([ADR-0028](../content/adr/0028-platform-sops-key-installed-by-pipeline.md), [ADR-0030](../content/adr/0030-platform-sops-key-sealed-with-aws-kms.md)) and a reliable trigger for image updates (ADR-0025).
+
 ## Later, not planned
 
 - EKS variant of the cluster

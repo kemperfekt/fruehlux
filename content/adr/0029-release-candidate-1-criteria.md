@@ -1,12 +1,12 @@
 ---
 title: "ADR-0029: Release Candidate 1 and the criteria for a stable platform"
 date: 2026-12-12
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0029 – Release Candidate 1 and the criteria for a stable platform
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-12
 **Author:** kemperfekt
 

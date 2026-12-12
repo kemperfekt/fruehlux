@@ -38,6 +38,9 @@ fi
 echo "== GitHub Actions pinned to commit SHAs"
 python3 tools/check_action_pins.py
 
+echo "== Encrypted files for the platform key"
+python3 tools/check_sops_recipients.py
+
 echo "== Source files within 300 lines"
 python3 tools/check_file_size.py
 

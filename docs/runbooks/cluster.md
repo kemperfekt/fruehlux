@@ -10,10 +10,10 @@ Done by the owner in the web consoles; none of these values is committed. Variab
    - `production`: *Deployment branches and tags* → *Selected branches* → `main` only. This rule is what keeps write credentials away from branches.
    - `bootstrap`: same rule, `main` only.
 2. **AWS bootstrap** (OIDC roles and budget, once):
-   - The IAM user `fruehlux-iam-terraform` needs, besides its IAM policy rights from ADR-0007, the inline policy `fruehlux-bootstrap-oidc-budget` (set by hand on 2026-12-08; inline policies of a user share a limit of 2,048 characters, hence the compact form):
+   - The IAM user `fruehlux-iam-terraform` needs, besides its IAM policy rights from ADR-0007, the inline policy `fruehlux-bootstrap-oidc-budget` (set by hand on 2026-12-08, the KMS statement added for ADR-0030; inline policies of a user share a limit of 2,048 characters, hence the compact form):
 
      ```json
-     {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:*OpenIDConnectProvider*"],"Resource":"arn:aws:iam::033225839513:oidc-provider/token.actions.githubusercontent.com"},{"Effect":"Allow","Action":["iam:CreateRole","iam:GetRole","iam:DeleteRole","iam:UpdateRole","iam:UpdateAssumeRolePolicy","iam:TagRole","iam:UntagRole","iam:PutRolePolicy","iam:GetRolePolicy","iam:DeleteRolePolicy","iam:ListRolePolicies","iam:ListAttachedRolePolicies","iam:ListInstanceProfilesForRole"],"Resource":"arn:aws:iam::033225839513:role/fruehlux-terraform-*"},{"Effect":"Allow","Action":["budgets:*"],"Resource":"arn:aws:budgets::033225839513:budget/fruehlux-monthly"}]}
+     {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:*OpenIDConnectProvider*"],"Resource":"arn:aws:iam::033225839513:oidc-provider/token.actions.githubusercontent.com"},{"Effect":"Allow","Action":["iam:CreateRole","iam:GetRole","iam:DeleteRole","iam:UpdateRole","iam:UpdateAssumeRolePolicy","iam:TagRole","iam:UntagRole","iam:PutRolePolicy","iam:GetRolePolicy","iam:DeleteRolePolicy","iam:ListRolePolicies","iam:ListAttachedRolePolicies","iam:ListInstanceProfilesForRole"],"Resource":"arn:aws:iam::033225839513:role/fruehlux-terraform-*"},{"Effect":"Allow","Action":["budgets:*"],"Resource":"arn:aws:budgets::033225839513:budget/fruehlux-monthly"},{"Effect":"Allow","Action":["kms:CreateKey","kms:DescribeKey","kms:GetKeyPolicy","kms:PutKeyPolicy","kms:GetKeyRotationStatus","kms:EnableKeyRotation","kms:ListResourceTags","kms:TagResource","kms:ScheduleKeyDeletion","kms:*Alias*"],"Resource":"*"}]}
      ```
 
    - In the AWS console, create an access key for the IAM user `fruehlux-iam-terraform`.
@@ -36,9 +36,20 @@ Done by the owner in the web consoles; none of these values is committed. Variab
      ```
 
      If the policy no longer allows all traffic, also grant `autogroup:admin` access to `tag:fruehlux`.
-   - In *Trust credentials*, create two OpenID Connect credentials with issuer `https://token.actions.githubusercontent.com`:
+   - For the apply job's access to the server (ADR-0028), add the tag `tag:ci` and let it reach the server by SSH as `root` without a further check:
+
+     ```json
+     "tagOwners": { "tag:ci": ["autogroup:admin"] },
+     "ssh": [
+       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:fruehlux"], "users": ["root"] }
+     ]
+     ```
+
+     If the policy no longer allows all traffic, also grant `tag:ci` access to `tag:fruehlux` on port 22.
+   - In *Trust credentials*, create three OpenID Connect credentials with issuer `https://token.actions.githubusercontent.com`:
      - Plan: subject `repo:kemperfekt@206081446/fruehlux@1481849521:pull_request`, scope *Auth keys: read*. Client ID into repository variable `TAILSCALE_PLAN_CLIENT_ID`.
      - Apply: subject `repo:kemperfekt@206081446/fruehlux@1481849521:environment:production`, scope *Auth keys: write*, tag `tag:fruehlux`. Client ID into repository variable `TAILSCALE_APPLY_CLIENT_ID`.
+     - CI node: same subject as *Apply*, scope *Auth keys: write*, tag `tag:ci` only. Client ID into repository variable `TAILSCALE_CI_CLIENT_ID`.
 5. **First apply:** run *Actions → Terraform* on `main` by hand. About two minutes after it finishes, the server `fruehlux-k3s` appears in the Tailscale admin console.
 6. **Check:** in the Tailscale admin console, *Machines → fruehlux-k3s → SSH to machine* as `root`, then `kubectl get nodes`. First done on 2026-12-08: one node `Ready`, role `control-plane`, version `v1.37.3+k3s1`.
 
@@ -60,8 +71,8 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 
 ## Destroy and recreate
 
-- Destroy: *Actions → Destroy cluster*, type `hetzner`. Afterwards remove the device `fruehlux-k3s` in the Tailscale admin console, so that a new server gets the same name.
-- Recreate: run *Actions → Terraform* on `main` by hand.
+- Destroy: *Actions → Destroy cluster*, type `hetzner`. Removing the old device `fruehlux-k3s` in the Tailscale admin console keeps the name tidy but is not required: the apply job finds the new server by its tag.
+- Recreate: run *Actions → Terraform* on `main` by hand. The job installs the platform's SOPS key and is green only once every Flux Kustomization is `Ready` (ADR-0028).
 
 ## Log retention
 

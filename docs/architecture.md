@@ -82,9 +82,16 @@ A short entry for each building block of the platform: what it is for, why it wa
 ## SOPS with age
 
 - **Purpose:** secrets live encrypted in Git; Flux decrypts them in the cluster.
-- **Why:** no extra controller and no paid secret store; the key is generated on the server and never leaves it, plain values stay in GitHub environment secrets.
-- **Strengths and weaknesses:** encrypted files are reviewable; anyone can encrypt with the public key. A new cluster has a new key, so secrets are encrypted again after every rebuild.
-- **What goes wrong:** key and files do not match, the `apps` sync reports a decryption error; fixed by the workflow *Encrypt secrets*.
+- **Why:** no extra controller and no paid secret store; plain values stay in GitHub environment secrets.
+- **Strengths and weaknesses:** encrypted files are reviewable; anyone can encrypt with the public key. One key for the platform, not per server, so a rebuild needs no new encryption (ADR-0028); CI rejects files encrypted for another key.
+- **What goes wrong:** the key is missing in a new cluster and the `apps` sync reports a decryption error; the apply job installs it and fails visibly if Flux does not become `Ready`.
+
+## Platform key sealed with AWS KMS
+
+- **Purpose:** keeps the private half of the platform's age key in Git, encrypted with the KMS key `alias/fruehlux-sops`; the apply job unseals it and installs it over Tailscale SSH ([ADR-0030](../content/adr/0030-platform-sops-key-sealed-with-aws-kms.md)).
+- **Why:** nobody copies key material by hand, and the existing OIDC trust to AWS is the only anchor; a GitHub secret would need a manual paste and logs no access.
+- **Strengths and weaknesses:** only the apply role can unseal, every unseal is in CloudTrail, about 1 USD a month. The apply job gets root SSH to the server through the tailnet tag `tag:ci`; rebuilds depend on AWS being reachable.
+- **What goes wrong:** the Tailscale or KMS step of the apply job fails and the server runs without the key; the job is red and can be re-run.
 
 ## Bot pull requests
 
