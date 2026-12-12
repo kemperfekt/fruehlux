@@ -16,11 +16,13 @@ Done by the owner in the web consoles; none of these values is committed. Variab
      {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:*OpenIDConnectProvider*"],"Resource":"arn:aws:iam::033225839513:oidc-provider/token.actions.githubusercontent.com"},{"Effect":"Allow","Action":["iam:CreateRole","iam:GetRole","iam:DeleteRole","iam:UpdateRole","iam:UpdateAssumeRolePolicy","iam:TagRole","iam:UntagRole","iam:PutRolePolicy","iam:GetRolePolicy","iam:DeleteRolePolicy","iam:ListRolePolicies","iam:ListAttachedRolePolicies","iam:ListInstanceProfilesForRole"],"Resource":"arn:aws:iam::033225839513:role/fruehlux-terraform-*"},{"Effect":"Allow","Action":["budgets:*"],"Resource":"arn:aws:budgets::033225839513:budget/fruehlux-monthly"},{"Effect":"Allow","Action":["kms:CreateKey","kms:DescribeKey","kms:GetKeyPolicy","kms:PutKeyPolicy","kms:GetKeyRotationStatus","kms:EnableKeyRotation","kms:ListResourceTags","kms:TagResource","kms:ScheduleKeyDeletion","kms:*Alias*"],"Resource":"*"}]}
      ```
 
-   - In the AWS console, create an access key for the IAM user `fruehlux-iam-terraform`.
-   - Store it in the environment `bootstrap` as secrets `AWS_BOOTSTRAP_ACCESS_KEY_ID` and `AWS_BOOTSTRAP_SECRET_ACCESS_KEY`, and the alert address as secret `BUDGET_EMAIL`.
+   - In the AWS console, create an access key for the IAM user `fruehlux-iam-terraform`. It has a name (the access key ID, `AKIA…`, 20 characters) and a value (the secret access key, 40 characters, shown only once).
+   - In GitHub, *Settings → Environments → bootstrap → Environment secrets*: one secret for the name, `AWS_BOOTSTRAP_ACCESS_KEY_ID`, and one for the value, `AWS_BOOTSTRAP_SECRET_ACCESS_KEY`; also the alert address as secret `BUDGET_EMAIL`. Environment secrets win over repository secrets of the same name.
+   - This key is needed only for the first run, which creates the role `fruehlux-terraform-bootstrap`, and as break-glass later (ADR-0031). Afterwards the workflow signs in with that role.
    - Run *Actions → AWS bootstrap* with mode `plan`, check the summary, then run it with mode `apply`.
    - Copy the two role ARNs from the summary into repository variables `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN`.
    - Delete the access key in AWS and the two key secrets in GitHub.
+   - In *Settings → Environments → bootstrap*, turn on *Required reviewers* with yourself: every later run waits for your approval (ADR-0031).
 3. **Hetzner** (project `fruehlux`, *Security → API tokens*):
    - Token *Read*: repository secret `HCLOUD_TOKEN_READ`.
    - Token *Read & Write*: secret `HCLOUD_TOKEN` in the environment `production`.

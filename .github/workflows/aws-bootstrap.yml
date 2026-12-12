@@ -1,9 +1,11 @@
 name: AWS bootstrap
 
-# Applies infra/aws-bootstrap (state bucket, IAM, OIDC roles, budget). Started
-# by hand only, with a temporary access key of the IAM user
-# fruehlux-iam-terraform (ADR-0007) that the owner stores as a secret of the
-# environment "bootstrap" for this run and deletes right after (ADR-0014).
+# Applies infra/aws-bootstrap (state bucket, IAM, OIDC roles, budget, KMS).
+# Started by hand only. Signs in with the OIDC role fruehlux-terraform-bootstrap
+# (ADR-0031); the environment "bootstrap" waits for the owner's approval before
+# the job starts. Break-glass: if the secrets AWS_BOOTSTRAP_ACCESS_KEY_ID and
+# AWS_BOOTSTRAP_SECRET_ACCESS_KEY exist, a temporary access key of the IAM user
+# fruehlux-iam-terraform is used instead and deleted right after (ADR-0014).
 
 on:
   workflow_dispatch:
@@ -38,6 +40,9 @@ jobs:
       AWS_REGION: eu-central-1
       TF_VAR_budget_email: ${{ secrets.BUDGET_EMAIL }}
       MODE: ${{ inputs.mode }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +51,8 @@ jobs:
       # rejects as an unknown key. Strip whitespace and check the shape, so a
       # wrong value fails here with a clear message; values are never printed.
       - name: Check the access key
+        id: key
+        if: env.KEY_ID != ''
         run: |
           id="$(printf '%s' "$KEY_ID" | tr -d '[:space:]')"
           secret="$(printf '%s' "$KEY_SECRET" | tr -d '[:space:]')"
@@ -62,6 +69,12 @@ jobs:
           fi
           echo "AWS_ACCESS_KEY_ID=$id" >> "$GITHUB_ENV"
           echo "AWS_SECRET_ACCESS_KEY=$secret" >> "$GITHUB_ENV"
+      - name: Sign in with the bootstrap role
+        if: steps.key.outcome == 'skipped'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::033225839513:role/fruehlux-terraform-bootstrap
+          aws-region: eu-central-1
       - name: Install pinned Terraform
         run: |
           tools/install_terraform.sh "$HOME/.local/bin"
