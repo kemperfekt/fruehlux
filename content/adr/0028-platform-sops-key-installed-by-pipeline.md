@@ -1,12 +1,12 @@
 ---
 title: "ADR-0028: One SOPS key for the platform, installed by the pipeline"
 date: 2026-12-11
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0028 – One SOPS key for the platform, installed by the pipeline
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-11
 **Author:** kemperfekt
 
