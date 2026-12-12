@@ -33,8 +33,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: bootstrap
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_BOOTSTRAP_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_BOOTSTRAP_SECRET_ACCESS_KEY }}
+      KEY_ID: ${{ secrets.AWS_BOOTSTRAP_ACCESS_KEY_ID }}
+      KEY_SECRET: ${{ secrets.AWS_BOOTSTRAP_SECRET_ACCESS_KEY }}
       AWS_REGION: eu-central-1
       TF_VAR_budget_email: ${{ secrets.BUDGET_EMAIL }}
       MODE: ${{ inputs.mode }}
@@ -42,6 +42,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Keys pasted on a phone often carry a space or line break, which AWS
+      # rejects as an unknown key. Strip whitespace and check the shape, so a
+      # wrong value fails here with a clear message; values are never printed.
+      - name: Check the access key
+        run: |
+          id="$(printf '%s' "$KEY_ID" | tr -d '[:space:]')"
+          secret="$(printf '%s' "$KEY_SECRET" | tr -d '[:space:]')"
+          if [ "$id" != "$KEY_ID" ] || [ "$secret" != "$KEY_SECRET" ]; then
+            echo "::warning::Removed whitespace from the access key secrets."
+          fi
+          if ! [[ "$id" =~ ^AKIA[A-Z0-9]{16}$ ]]; then
+            echo "::error::AWS_BOOTSTRAP_ACCESS_KEY_ID is no access key ID: expected AKIA and 16 more letters or digits, got ${#id} characters."
+            exit 1
+          fi
+          if [ "${#secret}" -ne 40 ]; then
+            echo "::error::AWS_BOOTSTRAP_SECRET_ACCESS_KEY should have 40 characters, has ${#secret}."
+            exit 1
+          fi
+          echo "AWS_ACCESS_KEY_ID=$id" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$secret" >> "$GITHUB_ENV"
       - name: Install pinned Terraform
         run: |
           tools/install_terraform.sh "$HOME/.local/bin"
