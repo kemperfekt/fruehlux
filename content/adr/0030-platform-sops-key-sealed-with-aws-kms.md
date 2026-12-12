@@ -1,12 +1,12 @@
 ---
 title: "ADR-0030: Keep the platform SOPS key in Git, sealed with AWS KMS"
 date: 2026-12-12
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0030 – Keep the platform SOPS key in Git, sealed with AWS KMS
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-12
 **Author:** kemperfekt
 

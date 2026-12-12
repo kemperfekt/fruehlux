@@ -128,3 +128,36 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           terraform apply -no-color -lock-timeout=2m tfplan
+      # ADR-0028/ADR-0030: unseal the platform's SOPS key with KMS, install it
+      # in the cluster over Tailscale SSH, and fail unless Flux reports every
+      # Kustomization Ready. Skipped until the key has been sealed once.
+      - name: Check for the sealed platform key
+        id: key
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          CI_CLIENT_ID: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
+        run: |
+          if [ -f infra/hetzner/sops-age-key.sops.json ] && [ -n "$CI_CLIENT_ID" ]; then
+            echo "sealed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Platform key not sealed yet (docs/runbooks/gitops.md); skipping its installation."
+            echo "sealed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install SOPS
+        if: steps.key.outputs.sealed == 'true'
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/getsops/sops/v3/cmd/sops@v3.13.3
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Join the tailnet
+        if: steps.key.outputs.sealed == 'true'
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
+          audience: api.tailscale.com/${{ vars.TAILSCALE_CI_CLIENT_ID }}
+          tags: tag:ci
+      - name: Install the platform key
+        if: steps.key.outputs.sealed == 'true'
+        run: tools/platform_key.sh install
+      - name: Wait until Flux is Ready
+        if: steps.key.outputs.sealed == 'true'
+        run: tools/platform_key.sh wait

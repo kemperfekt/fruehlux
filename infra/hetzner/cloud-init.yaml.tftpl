@@ -6,7 +6,6 @@ package_update: true
 package_upgrade: true
 packages:
   - unattended-upgrades
-  - age
 
 # Log retention (ADR-0021): no log on the server is older than 14 days.
 write_files:
@@ -86,12 +85,8 @@ runcmd:
   - until k3s kubectl get --raw /readyz >/dev/null 2>&1; do sleep 5; done
   - curl -fsSL ${flux_base_url}/gotk-components.yaml | k3s kubectl apply -f -
   - k3s kubectl wait --for condition=established --timeout=120s crd/gitrepositories.source.toolkit.fluxcd.io crd/kustomizations.kustomize.toolkit.fluxcd.io
-  # SOPS key pair, generated here: the private key exists only as a cluster
-  # secret; the public key is left in a file for the owner to read once.
-  - umask 077 && age-keygen -o /root/age.key
-  - age-keygen -y /root/age.key > /etc/fruehlux-age-recipient && chmod 0644 /etc/fruehlux-age-recipient
-  - k3s kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/root/age.key
-  - shred -u /root/age.key
+  # The SOPS key is not generated here: the apply job installs the platform
+  # key over Tailscale SSH once the server is up (ADR-0028, ADR-0030).
   - curl -fsSL ${flux_base_url}/gotk-sync.yaml | k3s kubectl apply -f -
   # Log retention (ADR-0021): apply the journald limits, rotate the system
   # logs daily and keep 13 old files, start the daily clean-up.

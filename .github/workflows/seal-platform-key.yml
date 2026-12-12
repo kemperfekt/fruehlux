@@ -1,0 +1,60 @@
+name: Seal platform key
+
+# Reads the SOPS age key of the running cluster over Tailscale SSH, seals it
+# with the KMS key alias/fruehlux-sops and opens a pull request with the sealed
+# file (ADR-0030). Run once, after the one-time setup in docs/runbooks/gitops.md;
+# from then on every apply installs this key in the cluster (ADR-0028). The key
+# is never printed and no copy outlives the job.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-hetzner
+  cancel-in-progress: false
+
+jobs:
+  seal:
+    name: Seal platform key
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Create bot token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: eu-central-1
+      # Built from source; the Go checksum database verifies the module.
+      - name: Install SOPS
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/getsops/sops/v3/cmd/sops@v3.13.3
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
+          audience: api.tailscale.com/${{ vars.TAILSCALE_CI_CLIENT_ID }}
+          tags: tag:ci
+      - name: Seal the cluster's key
+        run: tools/platform_key.sh seal
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          tools/open_bot_pr.sh "bot/platform-key-$GITHUB_RUN_ID" "chore: seal the platform key with KMS" \
+            "The cluster's SOPS age key, sealed with the KMS key alias/fruehlux-sops by the workflow *Seal platform key* (ADR-0030). Only the AWS apply role can unseal it. After the merge the apply job installs it and waits until Flux is Ready." \
+            --auto-merge
