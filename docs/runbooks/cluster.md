@@ -22,7 +22,7 @@ Done by the owner in the web consoles; none of these values is committed. Variab
    - Run *Actions → AWS bootstrap* with mode `plan`, check the summary, then run it with mode `apply`.
    - Copy the two role ARNs from the summary into repository variables `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN`.
    - Delete the access key in AWS and the two key secrets in GitHub.
-   - In *Settings → Environments → bootstrap*, turn on *Required reviewers* with yourself: every later run waits for your approval (ADR-0031).
+   - In *Settings → Environments → bootstrap*, turn on *Required reviewers* with yourself: every later run waits for your approval (ADR-0031). The approval works only in a browser; the GitHub iOS app shows the waiting run without the *Review deployments* button.
 3. **Hetzner** (project `fruehlux`, *Security → API tokens*):
    - Token *Read*: repository secret `HCLOUD_TOKEN_READ`.
    - Token *Read & Write*: secret `HCLOUD_TOKEN` in the environment `production`.

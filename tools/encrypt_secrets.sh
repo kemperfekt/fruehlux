@@ -7,10 +7,7 @@
 #   OPENAI_API_KEY   DogBot's model key
 #   GHCR_PULL_TOKEN     optional: classic token with read:packages, only while the
 #                       DogBot image is private; without it no pull secret is written
-#   OAUTH_CLIENT_ID     optional, with OAUTH_CLIENT_SECRET: the GitHub OAuth app of
-#                       the platform login (ADR-0019); the cookie secret is generated
-# Writes encrypted files under apps/dogbot/ and platform/auth/ and lists them in
-# their kustomizations.
+# Writes encrypted files under apps/dogbot/ and lists them in its kustomization.
 # Plain values only ever exist in a private temporary directory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -69,27 +66,5 @@ for file in "${files[@]}"; do
   grep -q -- "- $file" "$app/kustomization.yaml" ||
     sed -i "/^  - network-policy.yaml$/a\\  - $file" "$app/kustomization.yaml"
 done
-
-# Platform login (ADR-0019), once the owner has stored the OAuth app.
-auth=platform/auth
-if [ -n "${OAUTH_CLIENT_ID:-}" ]; then
-  : "${OAUTH_CLIENT_SECRET:?OAUTH_CLIENT_SECRET is missing}"
-  cookie="$(openssl rand -base64 32 | tr -- '+/' '-_')"
-  cat > "$plain/oauth2-proxy.sops.yaml" <<YAML
-apiVersion: v1
-kind: Secret
-metadata:
-  name: oauth2-proxy
-  namespace: auth
-type: Opaque
-stringData:
-  client-id: "$OAUTH_CLIENT_ID"
-  client-secret: "$OAUTH_CLIENT_SECRET"
-  cookie-secret: "$cookie"
-YAML
-  encrypt oauth2-proxy.sops.yaml "$auth"
-  grep -q -- "- oauth2-proxy.sops.yaml" "$auth/kustomization.yaml" ||
-    echo "  - oauth2-proxy.sops.yaml" >> "$auth/kustomization.yaml"
-fi
 
 echo "Encrypted secrets written for recipient $(sed -n 's/^ *age: //p' .sops.yaml)"
