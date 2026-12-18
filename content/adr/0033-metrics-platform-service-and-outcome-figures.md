@@ -1,12 +1,12 @@
 ---
-title: "ADR-0029: Metrics platform service and published outcome figures"
+title: "ADR-0033: Metrics platform service and published outcome figures"
 date: 2026-12-11
-status: Proposed
+status: Superseded in part by ADR-0034
 ---
 
-# ADR-0029 – Metrics platform service and published outcome figures
+# ADR-0033 – Metrics platform service and published outcome figures
 
-**Status:** Proposed  
+**Status:** Superseded in part by ADR-0034 (placement on the owner's Synology, ingest over Tailscale). Renumbered from 0029, which was used twice.  
 **Date:** 2026-12-11
 **Author:** kemperfekt
 
