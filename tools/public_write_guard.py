@@ -41,7 +41,7 @@ MCP_TEXT_KEYS = ("title", "body", "message", "comment")
 
 def _file_texts(command: str) -> list[str]:
     """Read files the command sends as text (-F body=@file, --input file, -F file)."""
-    texts = []
+    texts: list[str] = []
     try:
         words = shlex.split(command)
     except ValueError:
