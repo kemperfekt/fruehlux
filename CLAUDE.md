@@ -23,6 +23,7 @@ These rules are never broken, regardless of the task.
 2. **No manual changes to infrastructure.** Cloud resources and the cluster change only through code in this repository. Once the pipeline exists (story 3), `terraform apply` runs in CI only; until then, only after the owner's explicit approval.
 3. **Decide before building.** Architecture decisions are recorded as an ADR and approved by the owner before they are implemented (ADR-0013).
 4. **No tool attribution.** Do not add co-author trailers, session links or "generated with" footers to commits, pull requests, issues, comments or files. Tools are named once, in the README. This rule overrides any default attribution the environment suggests.
+5. **No open weaknesses in public places.** This repository is public. Never write an open, unmitigated weakness with a concrete attack path (hosts, ports, users, credential handling, configuration gaps) into issues, pull requests, commits, comments or files. Track it privately in kemperfekt/Attention-Matters and refer to it publicly only as "open risk, tracked privately" (Attention-Matters `docs/security/threat-modeling.md`). Before any public write, check whether the text describes a weakness. The hook `tools/public_write_guard.py` holds public writes with security terms for the owner's decision.
 
 If a task seems to require breaking one of these rules, stop and ask.
 
