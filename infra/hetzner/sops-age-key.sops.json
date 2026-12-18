@@ -1,0 +1,16 @@
+{
+	"data": "ENC[AES256_GCM,data:yZATTEFTVDxl464de9im44/u15XA7uk550MwmBkgWxRHLbhqFoKscXPw61qpveSmpiSxnOy35dlqsTHwZIn4L9Zoi3fv6wSQBrBDHZ9gZYQdUyEfj/N63gaAlP3ljAqAgZRvldGsciplUODAxuboW2WlrHzb1VLefvsqiS/Xk0ggde3+eTyCNL6di+bhALrBQX03cm8h/+vfWnyvsHgcFRPvJUnf6jgw54jFbvuPWhO+Y5y91CSYkQ==,iv:bKa5J64vDjqhd9NkHpVe0VsneU2BOAqo2V7MZYpMklc=,tag:cLgEiZ3eVHD2fwQy+opAww==,type:str]",
+	"sops": {
+		"kms": [
+			{
+				"arn": "arn:aws:kms:eu-central-1:033225839513:alias/fruehlux-sops",
+				"aws_profile": "",
+				"created_at": "2026-12-18T07:42:41Z",
+				"enc": "AQICAHi+79UioY/3n+qzGQGYJ/LSkJDjg9T1ObdUobL59yODiQGYVP6SnvGGQfNztP+BSxCLAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMi5V2GbKLRbG+LJEBAgEQgDsp8W/Ic7cYp5BBCHeImegwF8XT29kyOGelsj0xQ/Fbqw2TiB4oEtT3svvbzYhSaN+PhnJXOzbsOP+2bg=="
+			}
+		],
+		"lastmodified": "2026-12-18T07:42:42Z",
+		"mac": "ENC[AES256_GCM,data:w+wtab3D8/WnxMZugh48SFnObUD/mYX9Li6hC6QdgJqhNpa9cNN8sieqSn4pVzjJQmQIw81fpmhutoYlvA85Izt1plqF5AGSjnjrUJPMEsesa8YkmPbNY+CycLEJeB2Q5S9JfCxM5PlMpXcGlG6peIYzHFgoN6VVDHO26XInWfI=,iv:mpTis8NZyRt+8uDQOkHy3lwz6vGWZXbfti/tbfkUpiw=,tag:V0WZKg/IcMO601WEwemm2A==,type:str]",
+		"version": "3.13.3"
+	}
+}
