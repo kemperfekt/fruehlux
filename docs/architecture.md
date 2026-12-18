@@ -121,13 +121,6 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Strengths and weaknesses:** automatic renewal, same tool as in large platforms; three more pods and a dependency on Let's Encrypt.
 - **What goes wrong:** a challenge fails (DNS wrong, port 80 blocked); the `Certificate` reports not ready ([runbook](runbooks/ingress.md)).
 
-## GitHub login (oauth2-proxy)
-
-- **Purpose:** keeps applications that are not released yet closed to everyone but the owner; an application opts in with the middleware `auth-github-login@kubernetescrd` on its route ([ADR-0019](../content/adr/0019-platform-login-with-github.md)).
-- **Why:** two-factor sign-in through GitHub without storing passwords; far smaller than an identity provider.
-- **Strengths and weaknesses:** no login code in the applications, one line per route; needs GitHub, and one OAuth app per callback host.
-- **What goes wrong:** oauth2-proxy is down or its secret is missing; protected routes answer 500 and stay closed, other applications are unaffected ([runbook](runbooks/ingress.md)).
-
 ## Landing pages (kemperfekt/sites)
 
 - **Purpose:** serves attentionmatters.dev, with the journal and the project pages under their own paths, from one image built in kemperfekt/sites ([ADR-0020](../content/adr/0020-landing-pages-from-one-repository.md), [ADR-0024](../content/adr/0024-project-pages-under-attentionmatters-dev.md)). The project domains redirect to their page; Traefik answers those redirects in `apps/redirects/`.
