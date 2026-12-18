@@ -14,7 +14,7 @@ status: Accepted
 
 ## 1. Context
 
-The MVP of ADR-0008 is defined by nine stories ([roadmap](../../docs/roadmap.md)). Stories 1 to 6 are done, story 7 is effectively done (landing pages and WuffChat run on the cluster instead of a placeholder), stories 8 (observability) and 9 (runbook and incident drill) are open. The applications are therefore further along than the operation of the platform.
+The MVP of ADR-0008 is defined by nine stories ([roadmap](../../roadmap.md)). Stories 1 to 6 are done, story 7 is effectively done (landing pages and WuffChat run on the cluster instead of a placeholder), stories 8 (observability) and 9 (runbook and incident drill) are open. The applications are therefore further along than the operation of the platform.
 
 The owner wants a first stable state that goes beyond the MVP (2026-12-12): the platform can be used for its purpose without restriction, runs without manual care, and disturbances are handled until the intended state is restored. That state needs a name, checkable criteria and a release step, so that "stable" is not a matter of perception.
 
@@ -110,5 +110,5 @@ Scope is the platform: what fruehlux promises to the applications on it. Each ap
 - [ADR-0008](0008-mvp-scope-and-public-visibility.md) – MVP scope
 - [ADR-0013](0013-owner-as-architect-agentic-delivery.md) – operations gate before the owner takes over operation
 - [ADR-0028](0028-platform-sops-key-installed-by-pipeline.md) – rebuild without manual key steps
-- [Quality goals](../../docs/quality.md)
+- [Quality goals](../../quality.md)
 - [Google SRE: Production readiness review](https://sre.google/sre-book/evolving-sre-engagement-model/)

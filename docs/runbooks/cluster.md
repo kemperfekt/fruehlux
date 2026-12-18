@@ -1,6 +1,6 @@
 # Runbook: cluster on Hetzner
 
-How the k3s cluster of story 4 is set up, reached, changed and removed ([ADR-0009](../../content/adr/0009-k3s-on-hetzner-cloud.md), [ADR-0014](../../content/adr/0014-ci-credentials-and-apply-pipeline.md), [ADR-0015](../../content/adr/0015-k3s-server-provisioning-and-access.md)).
+How the k3s cluster of story 4 is set up, reached, changed and removed ([ADR-0009](../architecture/adr/0009-k3s-on-hetzner-cloud.md), [ADR-0014](../architecture/adr/0014-ci-credentials-and-apply-pipeline.md), [ADR-0015](../architecture/adr/0015-k3s-server-provisioning-and-access.md)).
 
 ## One-time setup
 
@@ -78,7 +78,7 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 
 ## Log retention
 
-No log on the server is older than 14 days ([ADR-0021](../../content/adr/0021-log-retention-14-days.md)). Check over Tailscale SSH:
+No log on the server is older than 14 days ([ADR-0021](../architecture/adr/0021-log-retention-14-days.md)). Check over Tailscale SSH:
 
 - `systemctl list-timers fruehlux-log-retention` shows the last and next run; `journalctl -u fruehlux-log-retention` its output.
 - `journalctl --header | grep -i 'head timestamp'` and `ls -l /var/log` show nothing older than 14 days.

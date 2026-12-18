@@ -1,6 +1,6 @@
 # Shared building blocks
 
-fruehlux shares some building blocks with other projects by the same author ([ADR-0012](../content/adr/0012-shared-building-blocks.md)). This list records where each one comes from and whether it still matches its origin. Check it before changing a building block listed here, and update it in the same pull request.
+fruehlux shares some building blocks with other projects by the same author ([ADR-0012](architecture/adr/0012-shared-building-blocks.md)). This list records where each one comes from and whether it still matches its origin. Check it before changing a building block listed here, and update it in the same pull request.
 
 **Status:** *same* (identical to the origin), *adapted* (same principle, project-specific content), *diverging* (deliberately different).
 

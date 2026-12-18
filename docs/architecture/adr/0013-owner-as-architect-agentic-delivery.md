@@ -85,7 +85,7 @@ Every pull request description contains a section "Risks and side effects" that 
 - At the start of a story: a short note on which building blocks it introduces and which decisions are coming.
 - During a story: a short message when something significant happens, such as a merge, a problem or a change of course.
 - At the end of a story: an architecture walkthrough as a conversation.
-- A living overview in [`docs/architecture.md`](../../docs/architecture.md) states for each building block in a few sentences what it is for and why it was chosen.
+- A living overview in [`docs/architecture.md`](../../architecture.md) states for each building block in a few sentences what it is for and why it was chosen.
 
 **Level of understanding.** For each building block the owner can answer four questions:
 
@@ -123,4 +123,4 @@ From ADR-0010 the following remains in force: the architecture walkthrough becom
 - ADR-0010 (superseded in part)
 - ADR-0006 (language policy)
 - ADR-0012 (shared building blocks)
-- [`docs/architecture.md`](../../docs/architecture.md)
+- [`docs/architecture.md`](../../architecture.md)

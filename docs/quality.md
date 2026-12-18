@@ -1,6 +1,6 @@
 # Quality goals
 
-What matters most in fruehlux, in priority order, and how each goal is checked ([ADR-0016](../content/adr/0016-quality-baseline-across-projects.md)). A story names the goals it affects in its acceptance criteria; every pull request states them in the line `Quality goals: none | <IDs> checked`. A goal without an automated check is marked as a gap.
+What matters most in fruehlux, in priority order, and how each goal is checked ([ADR-0016](architecture/adr/0016-quality-baseline-across-projects.md)). A story names the goals it affects in its acceptance criteria; every pull request states them in the line `Quality goals: none | <IDs> checked`. A goal without an automated check is marked as a gap.
 
 | ID | Goal | Scenario | Measure and threshold | Check |
 | --- | --- | --- | --- | --- |

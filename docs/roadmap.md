@@ -1,8 +1,8 @@
 # Roadmap
 
-This roadmap replaces the Epic Map v2 of 2026-02-19 ([ADR-0008](../content/adr/0008-mvp-scope-and-public-visibility.md)). Target for the MVP: end of December 2026.
+This roadmap replaces the Epic Map v2 of 2026-02-19 ([ADR-0008](architecture/adr/0008-mvp-scope-and-public-visibility.md)). Target for the MVP: end of December 2026.
 
-Every story starts from a goal and frame set by the owner, is delivered autonomously within that frame and ends with an architecture walkthrough ([ADR-0013](../content/adr/0013-owner-as-architect-agentic-delivery.md)).
+Every story starts from a goal and frame set by the owner, is delivered autonomously within that frame and ends with an architecture walkthrough ([ADR-0013](architecture/adr/0013-owner-as-architect-agentic-delivery.md)).
 
 ## Done
 
@@ -26,7 +26,7 @@ A public demo of Klarflux may replace or join the placeholder as the final story
 
 ## Release Candidate 1
 
-After the MVP, the platform becomes stable in two steps ([ADR-0029](../content/adr/0029-release-candidate-1-criteria.md)): `v1.0.0-rc.1` once every release criterion is met (use, operation, security and cost), `v1.0.0` after 14 days without a blocking incident. Besides stories 8 and 9 this needs the rebuild without manual steps ([ADR-0028](../content/adr/0028-platform-sops-key-installed-by-pipeline.md), [ADR-0030](../content/adr/0030-platform-sops-key-sealed-with-aws-kms.md)) and a reliable trigger for image updates (ADR-0025).
+After the MVP, the platform becomes stable in two steps ([ADR-0029](architecture/adr/0029-release-candidate-1-criteria.md)): `v1.0.0-rc.1` once every release criterion is met (use, operation, security and cost), `v1.0.0` after 14 days without a blocking incident. Besides stories 8 and 9 this needs the rebuild without manual steps ([ADR-0028](architecture/adr/0028-platform-sops-key-installed-by-pipeline.md), [ADR-0030](architecture/adr/0030-platform-sops-key-sealed-with-aws-kms.md)) and a reliable trigger for image updates (ADR-0025).
 
 ## Later, not planned
 

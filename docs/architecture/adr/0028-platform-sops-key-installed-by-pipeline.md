@@ -22,7 +22,7 @@ ADR-0017 has cloud-init generate a new age key pair on every new server. The pri
 2. type it into the repository variable `SOPS_AGE_RECIPIENT`,
 3. start *Encrypt secrets* and wait for its pull request.
 
-On 2026-12-11 these steps went wrong: the workflow encrypted for the previous cluster's key, Flux could not decrypt, and all applications stayed down for about 30 minutes ([postmortem](../../docs/postmortems/2026-12-11-sops-key-mismatch.md)). The platform goal is a rebuild without manual steps; a value copied by hand on a phone cannot be part of it.
+On 2026-12-11 these steps went wrong: the workflow encrypted for the previous cluster's key, Flux could not decrypt, and all applications stayed down for about 30 minutes ([postmortem](../../postmortems/2026-12-11-sops-key-mismatch.md)). The platform goal is a rebuild without manual steps; a value copied by hand on a phone cannot be part of it.
 
 Constraints: no key in the repository (hard rule 1); no long-lived cloud credentials in the cluster; the apply job in the environment `production` already holds the Hetzner read-and-write token, so it can already replace or rescue the server.
 
@@ -98,6 +98,6 @@ Build details:
 
 - [ADR-0017](0017-gitops-with-flux-and-sops.md) – GitOps with Flux and SOPS
 - [ADR-0014](0014-ci-credentials-and-apply-pipeline.md), [ADR-0015](0015-k3s-server-provisioning-and-access.md) – CI credentials, server and Tailscale access
-- [Postmortem 2026-12-11](../../docs/postmortems/2026-12-11-sops-key-mismatch.md)
+- [Postmortem 2026-12-11](../../postmortems/2026-12-11-sops-key-mismatch.md)
 - [Flux: Manage Kubernetes secrets with SOPS](https://fluxcd.io/flux/guides/mozilla-sops/)
 - [tailscale/github-action](https://github.com/tailscale/github-action) – supports workload identity federation through the input `audience`
