@@ -8,7 +8,7 @@ Headings and table columns follow the standard; do not change them.
 
 ## 1. What are we working on?
 
-fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). Monitoring on the owner's Synology NAS is planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md), proposed); its flows are marked *planned*.
+fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). The owner's Synology NAS is part of the model: it already runs a Claude Code container for remote work, and monitoring on it is planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md), proposed); planned flows are marked *planned*.
 
 Data that needs protection:
 
@@ -54,6 +54,12 @@ flowchart LR
   apps -->|F3 HTTPS| openai[OpenAI API]
   nas -.->|F13 scrape, logs, planned| server
   klarflux[klarflux run] -.->|F14 push figures, planned| nas
+  owner -->|F15 SSH| nas
+  subgraph home [Trust boundary: NAS in the home network]
+    agent[Claude Code container]
+  end
+  nas --- agent
+  agent -->|F16 HTTPS| repo
 ```
 
 | ID | Element | Type | Trust boundary |
@@ -72,6 +78,8 @@ flowchart LR
 | F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
 | F13 | NAS ↔ cluster: metrics scrape, log shipping (planned) | Data flow | Home network → tailnet → server |
 | F14 | klarflux run → Pushgateway on the NAS (planned) | Data flow | GitHub Actions → tailnet → home network |
+| F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
+| F16 | Claude Code container on the NAS → GitHub, model API, package registry | Data flow | NAS → internet |
 
 ## 2. What can go wrong?
 
@@ -95,6 +103,10 @@ flowchart LR
 | T16 | F13 | I | Access logs on the NAS are kept longer than 14 days or are readable by others (planned flow). | medium | Personal data leaves the Hetzner server. |
 | T17 | F14 | S, T | False figures are pushed to the Pushgateway, or the run's tailnet key is misused (planned flow). | low | Figures are published daily on the website. |
 | T18 | F4 | D | The owner loses access to the server (Tailscale account lost, device does not join). | low | No open management port; emergency access exists. |
+| T19 | F15 | S | Someone gains a shell on the NAS through its SSH access. | high | A shell on the NAS reaches the owner's private data and, once monitoring runs, the tailnet. |
+| T20 | F16 | I, T | A compromised agent session in the container reads credentials or changes files on the NAS. | high | Agents process untrusted content (prompt injection). |
+| T21 | F16 | T | A compromised tool package runs inside the container. | medium | Supply chain of the agent tooling. |
+| T22 | F16 | D | A runaway process in the container exhausts the NAS and stops other services. | medium | The monitoring stack is planned on the same NAS. |
 
 ## 3. What are we doing about it?
 
@@ -118,6 +130,10 @@ flowchart LR
 | T16 | mitigate | Planned: 14-day retention in Loki as on the server; the privacy statement names the NAS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T17 | mitigate | Planned: ephemeral, tagged tailnet key per run that reaches only the Pushgateway; only an allowlist of `outcome_` series is published. Decided in klarflux. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
+| T19 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T19 — open risk, tracked privately |
+| T20 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T20 — open risk, tracked privately |
+| T21 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T21 — open risk, tracked privately |
+| T22 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T22 — open risk, tracked privately |
 
 ## 4. Did we do a good job?
 
