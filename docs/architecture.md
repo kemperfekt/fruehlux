@@ -1,6 +1,6 @@
 # Architecture overview
 
-A short entry for each building block of the platform: what it is for, why it was chosen, and what to watch out for. Each story adds or updates the entries for the building blocks it introduces ([ADR-0013](../content/adr/0013-owner-as-architect-agentic-delivery.md)). Details live in the ADRs and the German blog posts.
+A short entry for each building block of the platform: what it is for, why it was chosen, and what to watch out for. Each story adds or updates the entries for the building blocks it introduces ([ADR-0013](architecture/adr/0013-owner-as-architect-agentic-delivery.md)). Details live in the ADRs and the German blog posts.
 
 ## Terraform
 
@@ -12,7 +12,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 ## Terraform state in S3
 
 - **Purpose:** stores what Terraform has created outside the repository and outside any single machine.
-- **Why:** state must never be committed (contains resource details) and must be shared between local runs and CI ([ADR-0003](../content/adr/0003-terraform-remote-state-management.md), [ADR-0011](../content/adr/0011-s3-native-state-locking.md)).
+- **Why:** state must never be committed (contains resource details) and must be shared between local runs and CI ([ADR-0003](architecture/adr/0003-terraform-remote-state-management.md), [ADR-0011](architecture/adr/0011-s3-native-state-locking.md)).
 - **Strengths and weaknesses:** versioned and encrypted; depends on AWS even for Hetzner resources.
 - **What goes wrong:** two runs at the same time corrupt the state; prevented by locking, noticed as a lock error.
 
@@ -39,14 +39,14 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## k3s on a Hetzner Cloud server
 
-- **Purpose:** the Kubernetes cluster on which the platform's applications run: one server with k3s, created and destroyed from `infra/hetzner` ([ADR-0009](../content/adr/0009-k3s-on-hetzner-cloud.md), [ADR-0015](../content/adr/0015-k3s-server-provisioning-and-access.md)).
+- **Purpose:** the Kubernetes cluster on which the platform's applications run: one server with k3s, created and destroyed from `infra/hetzner` ([ADR-0009](architecture/adr/0009-k3s-on-hetzner-cloud.md), [ADR-0015](architecture/adr/0015-k3s-server-provisioning-and-access.md)).
 - **Why:** a permanently reachable cluster within budget; k3s is a complete Kubernetes in one binary. Own Terraform with cloud-init instead of a large community module, so that every line can be explained.
 - **Strengths and weaknesses:** about 17 EUR a month, created in minutes; one server means no high availability, and k3s upgrades are manual. Allowed server types are capped in code.
 - **What goes wrong:** the server type is sold out (apply fails with `resource_unavailable`), or a change to cloud-init would replace the server; both show up in the plan or the apply log.
 
 ## Log retention on the server
 
-- **Purpose:** no log on the server is older than 14 days, as the sites' privacy statements promise ([ADR-0021](../content/adr/0021-log-retention-14-days.md)); story 8 keeps the same limit in Loki.
+- **Purpose:** no log on the server is older than 14 days, as the sites' privacy statements promise ([ADR-0021](architecture/adr/0021-log-retention-14-days.md)); story 8 keeps the same limit in Loki.
 - **Why:** set by cloud-init with the host's own tools (journald, logrotate, a systemd timer) instead of a cluster job with write access to the host.
 - **Strengths and weaknesses:** holds for every application without work on its side; takes effect only on a newly created server, and the timer is own code.
 - **What goes wrong:** the timer stops and logs grow beyond 14 days unnoticed; checked with `systemctl list-timers fruehlux-log-retention` ([runbook](runbooks/cluster.md)).
@@ -60,7 +60,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Plan and apply pipeline with short-lived credentials
 
-- **Purpose:** every change to the cluster's infrastructure is planned on the pull request and applied by CI after merge; nobody applies from a laptop ([ADR-0014](../content/adr/0014-ci-credentials-and-apply-pipeline.md)).
+- **Purpose:** every change to the cluster's infrastructure is planned on the pull request and applied by CI after merge; nobody applies from a laptop ([ADR-0014](architecture/adr/0014-ci-credentials-and-apply-pipeline.md)).
 - **Why:** the merge is the approval, and the plan shows what will change before it happens. AWS and Tailscale credentials are short-lived through OIDC instead of stored keys; pull request plans can only read.
 - **Strengths and weaknesses:** a branch, even with changed workflow code, cannot change infrastructure; write credentials exist only in the GitHub environment `production`, which only `main` may use. The Hetzner token is still a long-lived secret, because Hetzner offers no OIDC.
 - **What goes wrong:** an aborted run leaves a state lock (lock error in the next run, released with `terraform force-unlock`); a wrong branch rule on the environment would expose write credentials, so it is part of the setup checklist in the [runbook](runbooks/cluster.md).
@@ -74,7 +74,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Flux
 
-- **Purpose:** keeps the cluster equal to `clusters/fruehlux/` and `apps/` on `main`; it runs inside the cluster and pulls, so no pipeline needs cluster access ([ADR-0017](../content/adr/0017-gitops-with-flux-and-sops.md)).
+- **Purpose:** keeps the cluster equal to `clusters/fruehlux/` and `apps/` on `main`; it runs inside the cluster and pulls, so no pipeline needs cluster access ([ADR-0017](architecture/adr/0017-gitops-with-flux-and-sops.md)).
 - **Why:** smaller than Argo CD on a 4 GB server, with built-in SOPS decryption and no extra web login.
 - **Strengths and weaknesses:** every cluster change is a revertable commit; installed by cloud-init at first boot and upgraded by pull request. No graphical overview.
 - **What goes wrong:** a broken manifest stops its sync while the last good state keeps running; visible in `kubectl get kustomizations -A` ([runbook](runbooks/gitops.md)).
@@ -88,7 +88,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Platform key sealed with AWS KMS
 
-- **Purpose:** keeps the private half of the platform's age key in Git, encrypted with the KMS key `alias/fruehlux-sops`; the apply job unseals it and installs it over Tailscale SSH ([ADR-0030](../content/adr/0030-platform-sops-key-sealed-with-aws-kms.md)).
+- **Purpose:** keeps the private half of the platform's age key in Git, encrypted with the KMS key `alias/fruehlux-sops`; the apply job unseals it and installs it over Tailscale SSH ([ADR-0030](architecture/adr/0030-platform-sops-key-sealed-with-aws-kms.md)).
 - **Why:** nobody copies key material by hand, and the existing OIDC trust to AWS is the only anchor; a GitHub secret would need a manual paste and logs no access.
 - **Strengths and weaknesses:** only the apply role can unseal, every unseal is in CloudTrail, about 1 USD a month. The apply job gets root SSH to the server through the tailnet tag `tag:ci`; rebuilds depend on AWS being reachable.
 - **What goes wrong:** the Tailscale or KMS step of the apply job fails and the server runs without the key; the job is red and can be re-run.
@@ -102,7 +102,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Fixed public addresses
 
-- **Purpose:** one IPv4 and one IPv6 address that DNS points to and that survive a server replacement ([ADR-0018](../content/adr/0018-ingress-and-tls.md)).
+- **Purpose:** one IPv4 and one IPv6 address that DNS points to and that survive a server replacement ([ADR-0018](architecture/adr/0018-ingress-and-tls.md)).
 - **Why:** without them every rebuild would change the address and break DNS until updated by hand; a load balancer would cost about 6 EUR a month.
 - **Strengths and weaknesses:** no extra cost while a server exists; *Destroy cluster* keeps them. They are protected against deletion, so removing them is a deliberate two-step change.
 - **What goes wrong:** a rebuilt server comes up without them if the link in Terraform is missing; DNS then points nowhere, visible in the plan and in an external check (story 8).
@@ -123,7 +123,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Landing pages (kemperfekt/sites)
 
-- **Purpose:** serves attentionmatters.dev, with the journal and the project pages under their own paths, from one image built in kemperfekt/sites ([ADR-0020](../content/adr/0020-landing-pages-from-one-repository.md), [ADR-0024](../content/adr/0024-project-pages-under-attentionmatters-dev.md)). The project domains redirect to their page; Traefik answers those redirects in `apps/redirects/`.
+- **Purpose:** serves attentionmatters.dev, with the journal and the project pages under their own paths, from one image built in kemperfekt/sites ([ADR-0020](architecture/adr/0020-landing-pages-from-one-repository.md), [ADR-0024](architecture/adr/0024-project-pages-under-attentionmatters-dev.md)). The project domains redirect to their page; Traefik answers those redirects in `apps/redirects/`.
 - **Why:** one theme, one pipeline and one image for pages that share almost everything; a new project page is a file there; a new site with its own domain is a folder there and a host name here.
 - **Strengths and weaknesses:** tiny (one nginx pod, 64 MiB limit, no outgoing connections), strict Content-Security-Policy set by the pages; one broken build blocks every site.
 - **What goes wrong:** the image cannot be pulled (package not public) or a host is missing in the image's nginx map; the pod stays in `ImagePullBackOff` or the host answers 404 ([runbook](runbooks/ingress.md)).

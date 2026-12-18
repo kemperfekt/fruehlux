@@ -1,6 +1,6 @@
 # Runbook: GitOps with Flux
 
-How applications reach the cluster ([ADR-0017](../../content/adr/0017-gitops-with-flux-and-sops.md)). Flux runs in the cluster and syncs `clusters/fruehlux/` and `apps/` from `main`; nobody deploys by hand.
+How applications reach the cluster ([ADR-0017](../architecture/adr/0017-gitops-with-flux-and-sops.md)). Flux runs in the cluster and syncs `clusters/fruehlux/` and `apps/` from `main`; nobody deploys by hand.
 
 ## One-time setup
 

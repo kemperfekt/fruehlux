@@ -10,7 +10,7 @@ Before working on a task, read:
 
 - [`README.md`](README.md) — what the MVP delivers and the current state
 - [`docs/roadmap.md`](docs/roadmap.md) — MVP stories and their order
-- [`content/adr/`](content/adr/) — accepted architecture decisions
+- [`docs/architecture/adr/`](docs/architecture/adr) — accepted architecture decisions
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — workflow, Definition of Ready and Definition of Done
 - [`docs/factory.md`](docs/factory.md) — building blocks shared with other projects
 - [`docs/architecture.md`](docs/architecture.md) — what each building block is for and why it was chosen
@@ -48,7 +48,7 @@ If a task seems to require breaking one of these rules, stop and ask.
 - **Never push to `main` directly.** Every change reaches `main` through a pull request with green checks.
 - **Focus on the constraint (D1).** Prefer the simplest solution that relieves what currently stands most in the way of the MVP.
 - **Deliberate enablers (D2).** Structural work without direct benefit for the MVP is an explicit enabler story that states what it serves, and it must not delay the MVP.
-- **Decisions:** propose an ADR in `content/adr/` using the template; it is implemented only after the owner has approved it. Never edit accepted ADRs; supersede them.
+- **Decisions:** propose an ADR in `docs/architecture/adr/` using the template; it is implemented only after the owner has approved it. Never edit accepted ADRs; supersede them.
 - **Shared building blocks:** before changing a building block listed in [`docs/factory.md`](docs/factory.md), check its entry and name any deviation from its origin before building; update the list in the same pull request. Every pull request description contains the line `Shared building blocks: none | aligned | deviation documented` (ADR-0012).
 - **Docs stay current.** Update README, roadmap and affected docs in the same pull request.
 

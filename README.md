@@ -9,12 +9,12 @@ It is a learning project with a practical goal: a cloud platform of the author's
 ## What the MVP delivers
 
 - **CI for every change:** Terraform formatting and validation, security checks with Checkov and Trivy, a plan on every pull request, an apply only after merge.
-- **Cluster from code:** k3s on a Hetzner Cloud server, created and destroyed with one command each ([ADR-0009](content/adr/0009-k3s-on-hetzner-cloud.md)).
+- **Cluster from code:** k3s on a Hetzner Cloud server, created and destroyed with one command each ([ADR-0009](docs/architecture/adr/0009-k3s-on-hetzner-cloud.md)).
 - **GitOps delivery:** applications are deployed from this repository, not by hand.
 - **Observability basics:** metrics with dashboards, logs and an alert.
 - **Two applications at a public URL with TLS:** a placeholder service and this project's blog.
 
-Out of scope for now: high availability, multiple clusters, service mesh, AI workloads and regulatory compliance mapping ([ADR-0008](content/adr/0008-mvp-scope-and-public-visibility.md)).
+Out of scope for now: high availability, multiple clusters, service mesh, AI workloads and regulatory compliance mapping ([ADR-0008](docs/architecture/adr/0008-mvp-scope-and-public-visibility.md)).
 
 ## Current state
 
@@ -24,25 +24,25 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | IAM separation with least privilege | Done |
 | ADR framework | Done |
 | Project setup: working agreement, contribution workflow, pinned tools, Dependabot | Done |
-| State locking in S3 ([ADR-0011](content/adr/0011-s3-native-state-locking.md)) | Done |
+| State locking in S3 ([ADR-0011](docs/architecture/adr/0011-s3-native-state-locking.md)) | Done |
 | CI checks: Terraform format and validate, Checkov, Trivy | Done |
-| CI plan on pull request, apply after merge, short-lived credentials ([ADR-0014](content/adr/0014-ci-credentials-and-apply-pipeline.md)) | Done |
-| Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](content/adr/0015-k3s-server-provisioning-and-access.md)) | Done, running since 2026-12-08 |
-| GitOps with Flux, SOPS secrets, DogBot as first application ([ADR-0017](content/adr/0017-gitops-with-flux-and-sops.md)) | DogBot running since 2026-12-09, reachable inside the cluster only; story 5 closes after the walkthrough |
-| Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](content/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
-| GitHub login in front of unreleased applications ([ADR-0019](content/adr/0019-platform-login-with-github.md)) | Removed, unused since WuffChat went public ([ADR-0032](content/adr/0032-remove-the-platform-login.md)) |
-| Logs kept for at most 14 days ([ADR-0021](content/adr/0021-log-retention-14-days.md)) | Accepted; applies from the next server creation (before 2026-12-23) |
-| Landing pages from kemperfekt/sites ([ADR-0020](content/adr/0020-landing-pages-from-one-repository.md), [ADR-0022](content/adr/0022-journal-on-attentionmatters-dev.md), [ADR-0023](content/adr/0023-wuffchat-landing-page-and-app-host.md), [ADR-0024](content/adr/0024-project-pages-under-attentionmatters-dev.md), #63) | attentionmatters.dev served with the project pages under its own paths; fruehlux.de, klarflux.de, halokline.de and wuffchat.de redirect there (ADR-0024 proposed) |
+| CI plan on pull request, apply after merge, short-lived credentials ([ADR-0014](docs/architecture/adr/0014-ci-credentials-and-apply-pipeline.md)) | Done |
+| Cluster: k3s on Hetzner, reachable through Tailscale, budget alarm ([ADR-0015](docs/architecture/adr/0015-k3s-server-provisioning-and-access.md)) | Done, running since 2026-12-08 |
+| GitOps with Flux, SOPS secrets, DogBot as first application ([ADR-0017](docs/architecture/adr/0017-gitops-with-flux-and-sops.md)) | DogBot running since 2026-12-09, reachable inside the cluster only; story 5 closes after the walkthrough |
+| Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](docs/architecture/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
+| GitHub login in front of unreleased applications ([ADR-0019](docs/architecture/adr/0019-platform-login-with-github.md)) | Removed, unused since WuffChat went public ([ADR-0032](docs/architecture/adr/0032-remove-the-platform-login.md)) |
+| Logs kept for at most 14 days ([ADR-0021](docs/architecture/adr/0021-log-retention-14-days.md)) | Accepted; applies from the next server creation (before 2026-12-23) |
+| Landing pages from kemperfekt/sites ([ADR-0020](docs/architecture/adr/0020-landing-pages-from-one-repository.md), [ADR-0022](docs/architecture/adr/0022-journal-on-attentionmatters-dev.md), [ADR-0023](docs/architecture/adr/0023-wuffchat-landing-page-and-app-host.md), [ADR-0024](docs/architecture/adr/0024-project-pages-under-attentionmatters-dev.md), #63) | attentionmatters.dev served with the project pages under its own paths; fruehlux.de, klarflux.de, halokline.de and wuffchat.de redirect there (ADR-0024 proposed) |
 | Observability | Planned |
 
 ## Project history
 
-- **February 2026:** fruehlux starts as a private learning project. The foundation is built: development environment, ADR framework, Terraform state in S3 and IAM with least privilege. The decisions and the learning path from that time are kept in [`content/adr/`](content/adr/) and the blog under [`content/posts/`](content/posts/).
-- **December 2026:** the project is realigned to a small platform MVP that can be finished ([ADR-0008](content/adr/0008-mvp-scope-and-public-visibility.md), blog post [Neuausrichtung](https://attentionmatters.dev/journal/2026-12-02-neuausrichtung/)) and made public once the documentation matched what was built. The public repository starts with a single commit; the earlier work is contained in its files.
+- **February 2026:** fruehlux starts as a private learning project. The foundation is built: development environment, ADR framework, Terraform state in S3 and IAM with least privilege. The decisions and the learning path from that time are kept in [`docs/architecture/adr/`](docs/architecture/adr) and the blog under [`content/posts/`](content/posts).
+- **December 2026:** the project is realigned to a small platform MVP that can be finished ([ADR-0008](docs/architecture/adr/0008-mvp-scope-and-public-visibility.md), blog post [Neuausrichtung](https://attentionmatters.dev/journal/2026-12-02-neuausrichtung/)) and made public once the documentation matched what was built. The public repository starts with a single commit; the earlier work is contained in its files.
 
 ## How it is built
 
-Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](content/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block, the [platform contract](docs/platform-contract.md) what the platform and each application are responsible for, the [outcome KPIs](docs/outcome-kpis.md) what fruehlux itself achieves. The learning path is documented in German in the [journal on attentionmatters.dev](https://attentionmatters.dev/journal/) ([ADR-0022](content/adr/0022-journal-on-attentionmatters-dev.md)); the posts from February 2026 stay under `content/posts/` as an archive.
+Claude (Anthropic's AI assistant) implements; the author works as architect: sets goal and frame for each story, approves every architecture decision and must be able to explain every part. Within that frame, stories are delivered autonomously, with CI as the binding control, and each story ends with an architecture walkthrough ([ADR-0013](docs/architecture/adr/0013-owner-as-architect-agentic-delivery.md)). The [architecture overview](docs/architecture.md) summarises each building block, the [platform contract](docs/platform-contract.md) what the platform and each application are responsible for, the [outcome KPIs](docs/outcome-kpis.md) what fruehlux itself achieves. The learning path is documented in German in the [journal on attentionmatters.dev](https://attentionmatters.dev/journal/) ([ADR-0022](docs/architecture/adr/0022-journal-on-attentionmatters-dev.md)); the posts from February 2026 stay under `content/posts/` as an archive.
 
 ## Repository layout
 
@@ -52,7 +52,7 @@ Claude (Anthropic's AI assistant) implements; the author works as architect: set
 | `infra/hetzner/` | Terraform for the cluster: server with k3s, firewall, Tailscale key |
 | `clusters/fruehlux/` | What Flux syncs: Flux itself and the list of applications |
 | `apps/` | One folder per application, with encrypted secrets |
-| `content/adr/` | Architecture decision records |
+| `docs/architecture/adr/` | Architecture decision records |
 | `content/posts/` | Blog archive from February 2026 (German); newer posts are in kemperfekt/sites |
 | `docs/` | Roadmap, architecture overview, shared building blocks and runbooks |
 | `tools/`, `tests/` | Repository checks, pinned check tools and their tests |

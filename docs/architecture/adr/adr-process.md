@@ -29,7 +29,7 @@ An ADR is created before or immediately after the decision is made — not retro
 3. **Options documented** — All considered alternatives are captured honestly
 4. **Decision made** — Reasoning and criteria documented, status set to `Accepted`
 5. **Linked** — Related GitHub Issues and ADRs are referenced
-6. **Committed** — ADR is committed to `content/adr/` and pushed
+6. **Committed** — ADR is committed to `docs/architecture/adr/` and pushed
 
 If an accepted ADR is later superseded, its status is updated to `Superseded by ADR-XXXX`. The original content is never rewritten.
 
@@ -37,7 +37,7 @@ If an accepted ADR is later superseded, its status is updated to `Superseded by 
 
 ## 4. Template
 
-All ADRs use the standard template at `content/adr/adr-template.md`.
+All ADRs use the standard template at `docs/architecture/adr/adr-template.md`.
 
 ---
 
@@ -49,7 +49,7 @@ ADRs created before this process was formally established (ADR-0000 through ADR-
 
 ## 6. Naming Convention & Location
 
-- **Location:** `content/adr/`
+- **Location:** `docs/architecture/adr/`
 - **Filename:** `adr-{XXXX}-{kebab-case-title}.md` — e.g. `adr-0007-remote-state-management.md`
 - **Numbering:** Sequential, zero-padded to four digits
 - **Title:** Short, decision-focused — what was decided, not what was considered
