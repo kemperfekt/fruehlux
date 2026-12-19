@@ -8,7 +8,7 @@ Headings and table columns follow the standard; do not change them.
 
 ## 1. What are we working on?
 
-fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). The owner's Synology NAS is part of the model: it already runs a Claude Code container for remote work, and monitoring on it is planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md), proposed); planned flows are marked *planned*.
+fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). The owner's Synology NAS is part of the model: a Claude Code container for remote work and monitoring on it are planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md), proposed); planned flows are marked *planned*.
 
 Data that needs protection:
 
@@ -79,7 +79,7 @@ flowchart LR
 | F13 | NAS ↔ cluster: metrics scrape, log shipping (planned) | Data flow | Home network → tailnet → server |
 | F14 | klarflux run → Pushgateway on the NAS (planned) | Data flow | GitHub Actions → tailnet → home network |
 | F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
-| F16 | Claude Code container on the NAS → GitHub, model API, package registry | Data flow | NAS → internet |
+| F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
 
 ## 2. What can go wrong?
 
@@ -126,14 +126,14 @@ flowchart LR
 | T12 | mitigate | Separate role trusted only for the environment `bootstrap`, which needs the owner's approval and runs on `main` only; plan and apply are separate runs. | [ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md), [`bootstrap_role.tf`](../../infra/aws-bootstrap/bootstrap_role.tf) |
 | T13 | mitigate | Stored encrypted with SOPS, delivered as an environment variable, plain value only in the environment `production`; the key has a spend limit at OpenAI. | [`apps/dogbot/secret.sops.yaml`](../../apps/dogbot/secret.sops.yaml), [`encrypt-secrets.yml`](../../.github/workflows/encrypt-secrets.yml) |
 | T14 | mitigate | Every intended change is a commit on `main` or a logged workflow run; KMS use is in CloudTrail; Flux reverts drift of the objects it manages. Known limit: commands over Tailscale SSH are not recorded centrally. | Git history, workflow logs, [ADR-0017](adr/0017-gitops-with-flux-and-sops.md) |
-| T15 | mitigate | Planned: the NAS gets its own tailnet tag; the cluster may reach only the NAS's ingest ports, never the rest of the home network. Prerequisite before the flow goes live. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
+| T15 | mitigate | Today only the owner's devices may reach the NAS on the tailnet, through its own tag. With the monitoring, the cluster may reach only the NAS's ingest ports, never the rest of the home network; prerequisite before the flow goes live. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** ingest rule not built yet |
 | T16 | mitigate | Planned: 14-day retention in Loki as on the server; the privacy statement names the NAS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T17 | mitigate | Planned: ephemeral, tagged tailnet key per run that reaches only the Pushgateway; only an allowlist of `outcome_` series is published. Decided in klarflux. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. Accepted by the owner on 2026-12-18. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
-| T19 | mitigate | SSH on the NAS accepts key-based authentication only (since 2026-12-19). Known limit: system updates of the NAS can reset the SSH settings, so they are checked again after each update. | Tested on 2026-12-19 (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)) |
-| T20 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T20 — open risk, tracked privately |
-| T21 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T21 — open risk, tracked privately |
-| T22 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T22 — open risk, tracked privately |
+| T19 | mitigate | SSH on the NAS accepts key-based authentication only; remote access only over the tailnet; one administrator account, other accounts restricted and with two-factor authentication; the management interface only over HTTPS; unused packages removed (all 2026-12-19). Known limit: system updates of the NAS can reset the SSH settings, so they are checked again after each update. | Tested on 2026-12-19 (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)) |
+| T20 | mitigate | The earlier container was removed on 2026-12-19. Its replacement runs as a non-root user, sees only its own folders, has no access to the container runtime and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** replacement not built yet |
+| T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
+| T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
 
 ## 4. Did we do a good job?
 
