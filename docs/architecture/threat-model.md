@@ -56,10 +56,10 @@ flowchart LR
   klarflux[klarflux run] -.->|F14 push figures, planned| nas
   owner -->|F15 SSH| nas
   subgraph home [Trust boundary: NAS in the home network]
-    agent[Claude Code container]
+    agent[Claude Code container, planned]
   end
   nas --- agent
-  agent -->|F16 HTTPS| repo
+  agent -.->|F16 HTTPS, planned| repo
 ```
 
 | ID | Element | Type | Trust boundary |
