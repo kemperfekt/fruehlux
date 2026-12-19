@@ -1,6 +1,6 @@
 # Architecture overview
 
-A short entry for each building block of the platform: what it is for, why it was chosen, and what to watch out for. Each story adds or updates the entries for the building blocks it introduces ([ADR-0013](architecture/adr/0013-owner-as-architect-agentic-delivery.md)). Details live in the ADRs and the German blog posts.
+A short entry for each building block of the platform: what it is for, why it was chosen, and what to watch out for. Each story adds or updates the entries for the building blocks it introduces ([ADR-0013](architecture/adr/0013-owner-as-architect-agentic-delivery.md)). Details live in the ADRs and the German blog posts; threats and their mitigations are in the [threat model](architecture/threat-model.md).
 
 ## Terraform
 
