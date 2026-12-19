@@ -2,7 +2,7 @@
 
 - **Purpose:** Threats to fruehlux, their risk and the mitigations in place, following the threat modeling standard of Attention Matters (STRIDE). Base model: none; this is the base model for every application on the platform.
 - **Status:** Draft
-- **Date:** 2026-12-18 (last change)
+- **Date:** 2026-12-19 (last change)
 
 Headings and table columns follow the standard; do not change them.
 
@@ -130,7 +130,7 @@ flowchart LR
 | T16 | mitigate | Planned: 14-day retention in Loki as on the server; the privacy statement names the NAS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T17 | mitigate | Planned: ephemeral, tagged tailnet key per run that reaches only the Pushgateway; only an allowlist of `outcome_` series is published. Decided in klarflux. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. Accepted by the owner on 2026-12-18. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
-| T19 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T19 — open risk, tracked privately |
+| T19 | mitigate | SSH on the NAS accepts key-based authentication only (since 2026-12-19). Known limit: system updates of the NAS can reset the SSH settings, so they are checked again after each update. | Tested on 2026-12-19 (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)) |
 | T20 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T20 — open risk, tracked privately |
 | T21 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T21 — open risk, tracked privately |
 | T22 | mitigate | Security concept for the NAS in progress (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)). | T22 — open risk, tracked privately |
