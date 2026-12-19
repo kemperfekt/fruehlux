@@ -132,8 +132,8 @@ flowchart LR
 | T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. Accepted by the owner on 2026-12-18. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
 | T19 | mitigate | SSH on the NAS accepts key-based authentication only; remote access only over the tailnet; one administrator account, other accounts restricted and with two-factor authentication; the management interface only over HTTPS; unused packages removed (all 2026-12-19). Known limit: system updates of the NAS can reset the SSH settings, so they are checked again after each update. | Tested on 2026-12-19 (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)) |
 | T20 | mitigate | The earlier container was removed on 2026-12-19. Its replacement runs as a non-root user, sees only its own folders, has no access to the container runtime and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** replacement not built yet |
-| T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
-| T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
+| T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image with pinned versions, together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
+| T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement has memory and CPU limits and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
 
 ## 4. Did we do a good job?
 
