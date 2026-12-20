@@ -1,0 +1,69 @@
+name: Outcome figures
+
+# fruehlux's figures for its project page (ADR-0034, docs/outcome-kpis.md): the
+# time from change to live, computed from the deployment pull requests after
+# every deployment and once a day, and pushed to the Pushgateway on the NAS.
+# The run joins the tailnet as an ephemeral node under tag:metrics, which
+# reaches only Prometheus and the Pushgateway on the NAS. Its trust credential
+# accepts only the main branch of this repository, so no secret is stored.
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**"]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+
+concurrency:
+  group: outcome
+
+jobs:
+  push:
+    name: Push outcome figures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compute the figures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/outcome_lead_time.py "$GITHUB_REPOSITORY" | tee "$RUNNER_TEMP/figures.prom"
+
+      - name: Check the set-up
+        id: setup
+        env:
+          CLIENT_ID: ${{ vars.TAILSCALE_METRICS_CLIENT_ID }}
+          NAS: ${{ vars.NAS_TAILNET_ADDRESS }}
+        run: |
+          if [ -n "$CLIENT_ID" ] && [ -n "$NAS" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::TAILSCALE_METRICS_CLIENT_ID or NAS_TAILNET_ADDRESS not set (monitoring/README.md); figures not pushed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Join the tailnet
+        if: steps.setup.outputs.ready == 'true'
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TAILSCALE_METRICS_CLIENT_ID }}
+          audience: api.tailscale.com/${{ vars.TAILSCALE_METRICS_CLIENT_ID }}
+          tags: tag:metrics
+
+      - name: Push to the Pushgateway
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          NAS: ${{ vars.NAS_TAILNET_ADDRESS }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
+            --data-binary "@$RUNNER_TEMP/figures.prom" \
+            "http://$NAS:9091/metrics/job/outcome_fruehlux"
