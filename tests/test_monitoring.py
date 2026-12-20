@@ -141,6 +141,8 @@ def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(tmp_path: Pat
     assert not any(tmp_path.iterdir())
 
 
-def test_deploy_script_accepts_only_tailscale_addresses() -> None:
+def test_deploy_script_binds_only_to_loopback_or_tailscale() -> None:
     script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
-    assert r'^100\.[0-9]+\.[0-9]+\.[0-9]+$' in script
+    assert r'[[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]' in script
+    # Userspace Tailscale (Synology default) has no interface: fall back to loopback.
+    assert 'echo "127.0.0.1"' in script

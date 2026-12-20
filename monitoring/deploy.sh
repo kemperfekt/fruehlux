@@ -5,7 +5,9 @@
 # It downloads monitoring/ from the latest commit on main of kemperfekt/fruehlux
 # into $MONITORING_DIR/current, writes the git-ignored .env once (Tailscale
 # address, Grafana password), starts the stack with Docker Compose and checks
-# that it answers. The deployed commit is recorded in $MONITORING_DIR/DEPLOYED.
+# that it answers. Ports listen on the Tailscale address if it is on an
+# interface, otherwise on 127.0.0.1 (see bind_address). The deployed commit
+# is recorded in $MONITORING_DIR/DEPLOYED.
 # Loki starts only with --with-loki (privacy statement first).
 set -euo pipefail
 
@@ -67,11 +69,34 @@ tailscale_address() {
   done
 }
 
+is_local() { # address -> true if a network interface of this host has it
+  local interfaces
+  interfaces="$(ip -4 -o addr show 2>/dev/null || ifconfig 2>/dev/null || true)"
+  grep -Eq "inet (addr:)?$1[/ ]" <<<"$interfaces"
+}
+
+# The Tailscale address if this host has it on an interface; otherwise
+# 127.0.0.1. Tailscale on Synology runs in userspace networking mode by
+# default: the 100.x address is on no interface, and tailscaled forwards
+# tailnet connections to 127.0.0.1, which also keeps the ports closed to the LAN.
+bind_address() {
+  local ts
+  ts="$(tailscale_address)"
+  if [ -n "$ts" ] && is_local "$ts"; then
+    echo "$ts"
+  else
+    echo "127.0.0.1"
+  fi
+}
+
+valid_address() {
+  [[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
 write_env() {
   local address password
-  address="${BIND_ADDRESS:-$(tailscale_address)}"
-  [ -n "$address" ] || read -r -p "Tailscale address of this NAS (100.x.y.z): " address
-  [[ "$address" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "not a Tailscale address: $address"
+  address="${BIND_ADDRESS:-$(bind_address)}"
+  valid_address "$address" || fail "neither 127.0.0.1 nor a Tailscale address: $address"
   password="${GRAFANA_ADMIN_PASSWORD:-}"
   if [ -z "$password" ]; then
     read -r -s -p "New Grafana admin password (at least 16 characters): " password
@@ -81,6 +106,17 @@ write_env() {
   umask 077
   printf 'BIND_ADDRESS=%s\nGRAFANA_ADMIN_USER=admin\nGRAFANA_ADMIN_PASSWORD=%s\n' "$address" "$password" >"$DIR/.env"
   log "wrote $DIR/.env (address $address)"
+}
+
+fix_bind_address() { # an address that is on no interface cannot be bound
+  local current new
+  # shellcheck disable=SC1091
+  current="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
+  if ! is_local "$current"; then
+    new="$(bind_address)"
+    sed -i "s/^BIND_ADDRESS=.*/BIND_ADDRESS=$new/" "$DIR/.env"
+    log "BIND_ADDRESS $current is on no interface; using $new"
+  fi
 }
 
 check() { # url -> waits up to 60 s for HTTP 200
@@ -99,7 +135,7 @@ mkdir -p "$DIR"
 commit="$(latest_commit)"
 log "deploying $REPO monitoring/ at $commit"
 fetch "$commit"
-[ -f "$DIR/.env" ] || write_env
+if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
 
 log "starting: ${SERVICES[*]}"
 compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
@@ -115,4 +151,4 @@ if [[ " ${SERVICES[*]} " == *" loki "* ]]; then
 fi
 
 printf '%s %s\n' "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$DIR/DEPLOYED"
-log "done; Grafana: http://$address:3000"
+log "done; Grafana: http://$(tailscale_address || true):3000 in the tailnet"
