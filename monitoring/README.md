@@ -61,4 +61,4 @@ Grafana then answers on http://127.0.0.1:3000. `docker compose down -v` removes 
 
 ## Status
 
-Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover, the dead man's switch runs on healthchecks.io. Next: the daily job.
+Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover, the dead man's switch runs on healthchecks.io. Next: business figures for the websites; each application pushes its own figures under `tag:metrics`, and a daily workflow in sites publishes them (ADR-0034).
