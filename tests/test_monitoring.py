@@ -152,3 +152,10 @@ def test_deploy_recreates_containers():
     """Bind mounts point into current/, which every deploy replaces."""
     script = (ROOT / "deploy.sh").read_text()
     assert "up -d --force-recreate" in script
+
+
+def test_dashboard_panels_have_explicit_thresholds():
+    """Grafana's default turns every value above 80 red, e.g. a valid certificate."""
+    dashboard = json.loads((ROOT / "grafana/dashboards/public-addresses.json").read_text())
+    for panel in dashboard["panels"]:
+        assert panel["fieldConfig"]["defaults"].get("thresholds"), panel["title"]
