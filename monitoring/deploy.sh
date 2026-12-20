@@ -4,7 +4,7 @@
 #
 # It downloads monitoring/ from the latest commit on main of kemperfekt/fruehlux
 # into $MONITORING_DIR/current, writes the git-ignored .env once (Tailscale
-# address, Grafana password, Pushover keys), starts the stack with Docker Compose and checks
+# address, Grafana password, Pushover keys, heartbeat URL), starts the stack with Docker Compose and checks
 # that it answers. Ports listen on the Tailscale address if it is on an
 # interface, otherwise on 127.0.0.1 (see bind_address). The deployed commit
 # is recorded in $MONITORING_DIR/DEPLOYED.
@@ -120,25 +120,29 @@ fix_bind_address() { # an address that is on no interface cannot be bound
   fi
 }
 
-ensure_pushover() { # asks once for the Pushover keys that deliver alerts
-  local name value
-  for name in PUSHOVER_USER_KEY PUSHOVER_APP_TOKEN; do
-    grep -q "^$name=." "$DIR/.env" && continue
-    value="${!name:-}"
-    if [ -z "$value" ]; then
-      read -r -s -p "$name (from 1Password, entry Pushover): " value
-      echo
-    fi
-    # Pasting can add bracketed-paste markers, spaces or a line break.
-    value="${value//$'\e[200~'/}"
-    value="${value//$'\e[201~'/}"
-    value="$(printf '%s' "$value" | tr -d '[:space:][:cntrl:]')"
-    [[ "$value" =~ ^[A-Za-z0-9]{30}$ ]] ||
-      fail "$name must be 30 letters or digits, got ${#value} characters"
-    sed -i "/^$name=/d" "$DIR/.env"
-    printf '%s=%s\n' "$name" "$value" >>"$DIR/.env"
-    log "added $name to $DIR/.env"
-  done
+ensure_secret() { # name regex hint -> asks once, keeps the value in .env
+  local name="$1" pattern="$2" hint="$3" value
+  grep -q "^$name=." "$DIR/.env" && return
+  value="${!name:-}"
+  if [ -z "$value" ]; then
+    read -r -s -p "$name (from 1Password, entry Pushover): " value
+    echo
+  fi
+  # Pasting can add bracketed-paste markers, spaces or a line break.
+  value="${value//$'\e[200~'/}"
+  value="${value//$'\e[201~'/}"
+  value="$(printf '%s' "$value" | tr -d '[:space:][:cntrl:]')"
+  [[ "$value" =~ $pattern ]] || fail "$name must be $hint, got ${#value} characters"
+  sed -i "/^$name=/d" "$DIR/.env"
+  printf '%s=%s\n' "$name" "$value" >>"$DIR/.env"
+  log "added $name to $DIR/.env"
+}
+
+ensure_alert_secrets() { # alerts go to Pushover, the heartbeat to healthchecks.io
+  ensure_secret PUSHOVER_USER_KEY '^[A-Za-z0-9]{30}$' "30 letters or digits"
+  ensure_secret PUSHOVER_APP_TOKEN '^[A-Za-z0-9]{30}$' "30 letters or digits"
+  ensure_secret HEALTHCHECKS_PING_URL '^https://hc-ping\.com/[0-9a-f-]{36}$' \
+    "a ping URL https://hc-ping.com/<uuid>"
 }
 
 check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
@@ -158,7 +162,7 @@ commit="$(latest_commit)"
 log "deploying $REPO monitoring/ at $commit"
 fetch "$commit"
 if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
-ensure_pushover
+ensure_alert_secrets
 
 log "starting: ${SERVICES[*]}"
 # Recreate every time: the bind mounts point into current/, which each deploy

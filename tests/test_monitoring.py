@@ -115,6 +115,7 @@ def test_example_env_has_no_password() -> None:
     assert "GRAFANA_ADMIN_PASSWORD=" in lines
     assert "PUSHOVER_USER_KEY=" in lines
     assert "PUSHOVER_APP_TOKEN=" in lines
+    assert "HEALTHCHECKS_PING_URL=" in lines
 
 
 def test_grafana_does_not_depend_on_loki() -> None:
@@ -199,7 +200,22 @@ def test_silent_cluster_alerts() -> None:
     assert rule["noDataState"] == "Alerting"
 
 
-def test_deploy_asks_for_pushover_keys() -> None:
+def test_deploy_asks_for_alert_secrets() -> None:
     script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
-    assert "ensure_pushover" in script
+    assert "ensure_alert_secrets" in script
     assert "^[A-Za-z0-9]{30}$" in script
+    assert "HEALTHCHECKS_PING_URL" in script
+
+
+def test_heartbeat_pings_the_dead_mans_switch() -> None:
+    contact = yaml.safe_load((ALERTING / "contact-points.yaml").read_text(encoding="utf-8"))
+    heartbeat = next(c for c in contact["contactPoints"] if c["name"] == "heartbeat")
+    assert heartbeat["receivers"][0]["settings"]["url"] == "${HEALTHCHECKS_PING_URL}"
+    route = yaml.safe_load((ALERTING / "policies.yaml").read_text(encoding="utf-8"))["policies"][0]["routes"][0]
+    assert route["receiver"] == "heartbeat"
+    assert route["object_matchers"] == [["heartbeat", "=", "true"]]
+    # healthchecks.io expects a ping every 5 minutes, grace 10 minutes.
+    assert route["repeat_interval"] == "5m"
+    rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
+    rule = next(r for g in rules["groups"] for r in g["rules"] if r["uid"] == "heartbeat")
+    assert rule["labels"] == {"heartbeat": "true"}
