@@ -97,7 +97,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 - **Purpose:** the workflows *Update images*, *Encrypt secrets* and *Update Flux* change the repository through pull requests opened by the GitHub App `fruehlux-bot`.
 - **Why:** pull requests opened with the built-in `GITHUB_TOKEN` start no workflows, so they would never get the required checks.
-- **Strengths and weaknesses:** every automatic change passes the same checks as any other; the app's key is one more long-lived secret that can write to this repository.
+- **Strengths and weaknesses:** every automatic change passes the same checks as any other; the app's key is one more long-lived secret that can write to this repository; it lives only in environments that only `main` may use.
 - **What goes wrong:** the key is missing or revoked, the workflows fail at *Create bot token*.
 
 ## Fixed public addresses
