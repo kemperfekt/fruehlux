@@ -5,6 +5,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | Path | Content |
 | --- | --- |
 | `compose.yaml` | Services, pinned images, limits, hardening |
+| `deploy.sh` | Deployment on the NAS: download, `.env` on first run, start, health check |
 | `example.env` | Template for the git-ignored `.env` on the NAS |
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
 | `blackbox/blackbox.yml` | Probe modules for the public addresses |
@@ -18,6 +19,22 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 - Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, on `BIND_ADDRESS` (default `127.0.0.1`). Data stays in named Docker volumes.
 - Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract).
 
+## Deploy on the NAS
+
+Over SSH as the administrator, the first time:
+
+```
+curl -fsSL https://raw.githubusercontent.com/kemperfekt/fruehlux/main/monitoring/deploy.sh -o /tmp/deploy.sh && sudo bash /tmp/deploy.sh
+```
+
+Every later deployment uses the copy on the NAS:
+
+```
+sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
+```
+
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (Tailscale address from `tailscale ip -4`, Grafana password asked once, at least 16 characters), starts the stack and checks Prometheus, Pushgateway and Grafana. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki starts only with `--with-loki`, once the privacy statement names the NAS as a storage location of access logs (ADR-0034).
+
 ## Try it locally
 
 ```
@@ -29,4 +46,4 @@ Grafana then answers on http://127.0.0.1:3000. `docker compose down -v` removes 
 
 ## Status
 
-Steps 1 and 2 of story 8: the stack as code and the cluster agents (`platform/monitoring/`), tested locally. The agents send to the NAS once it runs the stack and the tailnet policy allows the server to reach it. Next: tailnet policy, deployment on the NAS, the daily job and alerting.
+Story 8: the stack as code, the cluster agents (`platform/monitoring/`) and the deployment script, tested locally. The tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Next: first deployment on the NAS without Loki, Loki after the privacy statement, then the daily job and alerting.

@@ -7,6 +7,7 @@ that its configuration stays pinned, limited, hardened and private.
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -110,3 +111,34 @@ def test_dashboards_are_valid_and_read_only() -> None:
 def test_example_env_has_no_password() -> None:
     lines = (ROOT / "example.env").read_text(encoding="utf-8").splitlines()
     assert "GRAFANA_ADMIN_PASSWORD=" in lines
+
+
+def test_grafana_does_not_start_loki() -> None:
+    # Loki starts only with deploy.sh --with-loki (privacy statement first).
+    assert "loki" not in services()["grafana"].get("depends_on", [])
+
+
+def test_deploy_script_starts_loki_only_on_request() -> None:
+    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    assert "SERVICES=(prometheus pushgateway blackbox grafana)" in script
+    assert "--with-loki) SERVICES+=(loki)" in script
+
+
+def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(tmp_path: Path) -> None:
+    script = ROOT / "deploy.sh"
+    assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
+    result = subprocess.run(
+        ["bash", str(script), "--unknown"],
+        env={"PATH": "/usr/bin:/bin", "MONITORING_DIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "unknown argument" in result.stderr
+    assert not any(tmp_path.iterdir())
+
+
+def test_deploy_script_accepts_only_tailscale_addresses() -> None:
+    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    assert r'^100\.[0-9]+\.[0-9]+\.[0-9]+$' in script
