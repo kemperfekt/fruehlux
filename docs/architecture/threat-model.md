@@ -8,7 +8,7 @@ Headings and table columns follow the standard; do not change them.
 
 ## 1. What are we working on?
 
-fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). The owner's Synology NAS is part of the model: a Claude Code container for remote work and monitoring on it are planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md), proposed); planned flows are marked *planned*.
+fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). The owner's Synology NAS is part of the model: the monitoring stack runs on it since 2026-12-20 (metrics and logs), a Claude Code container for remote work is planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md)); planned flows are marked *planned*.
 
 Data that needs protection:
 
@@ -46,13 +46,13 @@ flowchart LR
       traefik[Traefik] -->|F2| apps[Applications]
       flux[Flux]
     end
-    nas[(Synology NAS, planned)]
+    nas[(Synology NAS)]
   end
   apply -->|F9 Tailscale SSH as root| server
   flux -->|F5 pull, public| repo
   server -->|F6 image pull| ghcr
   apps -->|F3 HTTPS| openai[OpenAI API]
-  server -.->|F13 metrics and logs push, planned| nas
+  server -->|F13 metrics and logs push| nas
   klarflux[klarflux run] -.->|F14 push figures, planned| nas
   owner -->|F15 SSH| nas
   subgraph home [Trust boundary: NAS in the home network]
@@ -76,7 +76,7 @@ flowchart LR
 | F10 | Development sessions and contributors → branches and pull requests | Data flow | Development → repository |
 | F11 | Application repositories → images on GHCR | Data flow | Other repository → platform supply chain |
 | F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
-| F13 | Cluster → NAS: metrics by remote write, logs by Loki push (ADR-0034, push; planned) | Data flow | Server → tailnet → home network |
+| F13 | Cluster → NAS: metrics by remote write, logs by Loki push (ADR-0034, live since 2026-12-20) | Data flow | Server → tailnet → home network |
 | F14 | klarflux run → Pushgateway on the NAS (planned) | Data flow | GitHub Actions → tailnet → home network |
 | F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
 | F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
@@ -99,15 +99,15 @@ flowchart LR
 | T12 | F12 | E | CI changes its own permissions in AWS. | medium | The bootstrap role holds IAM rights. |
 | T13 | F3 | I | The OpenAI API key is read from the cluster or from Git. | medium | Paid key; leakage costs money. |
 | T14 | F4, F8 | R | A change to the cluster or the cloud cannot be traced to a person or a run. | low | Manual changes over the tailnet are technically possible. |
-| T15 | F13 | E | A compromised cluster uses the NAS's tailnet node to reach the owner's home network (planned flow). | high | The NAS is a home device with private data. |
-| T16 | F13 | I | Access logs on the NAS are kept longer than 14 days or are readable by others (planned flow). | medium | Personal data leaves the Hetzner server. |
+| T15 | F13 | E | A compromised cluster uses the NAS's tailnet node to reach the owner's home network. | high | The NAS is a home device with private data. |
+| T16 | F13 | I | Access logs on the NAS are kept longer than 14 days or are readable by others. | medium | Personal data leaves the Hetzner server. |
 | T17 | F14 | S, T | False figures are pushed to the Pushgateway, or the run's tailnet key is misused (planned flow). | low | Figures are published daily on the website. |
 | T18 | F4 | D | The owner loses access to the server (Tailscale account lost, device does not join). | low | No open management port; emergency access exists. |
 | T19 | F15 | S | Someone gains a shell on the NAS through its SSH access. | high | A shell on the NAS reaches the owner's private data and, once monitoring runs, the tailnet. |
 | T20 | F16 | I, T | A compromised agent session in the container reads credentials or changes files on the NAS. | high | Agents process untrusted content (prompt injection). |
 | T21 | F16 | T | A compromised tool package runs inside the container. | medium | Supply chain of the agent tooling. |
 | T22 | F16 | D | A runaway process in the container exhausts the NAS and stops other services. | medium | The monitoring stack is planned on the same NAS. |
-| T23 | F13 | T, D | A compromised cluster sends false or excessive data to the ingest services on the NAS, or attacks them (planned flow). | medium | With push, the NAS accepts connections from the cluster. |
+| T23 | F13 | T, D | A compromised cluster sends false or excessive data to the ingest services on the NAS, or attacks them. | medium | With push, the NAS accepts connections from the cluster. |
 
 ## 3. What are we doing about it?
 
@@ -127,15 +127,15 @@ flowchart LR
 | T12 | mitigate | Separate role trusted only for the environment `bootstrap`, which needs the owner's approval and runs on `main` only; plan and apply are separate runs. | [ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md), [`bootstrap_role.tf`](../../infra/aws-bootstrap/bootstrap_role.tf) |
 | T13 | mitigate | Stored encrypted with SOPS, delivered as an environment variable, plain value only in the environment `production`; the key has a spend limit at OpenAI. | [`apps/dogbot/secret.sops.yaml`](../../apps/dogbot/secret.sops.yaml), [`encrypt-secrets.yml`](../../.github/workflows/encrypt-secrets.yml) |
 | T14 | mitigate | Every intended change is a commit on `main` or a logged workflow run; KMS use is in CloudTrail; Flux reverts drift of the objects it manages. Known limit: commands over Tailscale SSH are not recorded centrally. | Git history, workflow logs, [ADR-0017](adr/0017-gitops-with-flux-and-sops.md) |
-| T15 | mitigate | Today only the owner's devices may reach the NAS on the tailnet, through its own tag. With the monitoring, the cluster pushes to the NAS and may reach only its two ingest ports (metrics, logs), never the rest of the home network; nothing in the cluster listens for the NAS; prerequisite before the flow goes live. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** ingest rule not built yet |
-| T16 | mitigate | Planned: 14-day retention in Loki as on the server; the privacy statement names the NAS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
+| T15 | mitigate | Only the owner's devices and the server may reach the NAS on the tailnet. The server's only grant is the two ingest ports (metrics, logs), never the rest of the home network; the NAS has no grant into the tailnet. The ingest services listen only on the NAS's loopback address, which Tailscale forwards to, so the home network cannot reach them either. In the cluster, the agent has no ingress and its egress is limited to the tailnet range on these two ports plus the Kubernetes API, kubelet and DNS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), [`monitoring/README.md`](../../monitoring/README.md), [`platform/monitoring/network-policy.yaml`](../../platform/monitoring/network-policy.yaml); tailnet policy in the Tailscale admin console |
+| T16 | mitigate | Loki on the NAS keeps logs for 14 days as on the server and is reachable only from the tailnet; Grafana needs a login. The privacy statement names the NAS as storage location of server logs; Loki started only after it was published. | [ADR-0021](adr/0021-log-retention-14-days.md), [ADR-0034](adr/0034-metrics-stack-on-synology.md), [`monitoring/loki/loki.yaml`](../../monitoring/loki/loki.yaml), privacy statement (kemperfekt/sites [#41](https://github.com/kemperfekt/sites/pull/41)) |
 | T17 | mitigate | Planned: ephemeral, tagged tailnet key per run that reaches only the Pushgateway; only an allowlist of `outcome_` series is published. Decided in klarflux. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. Accepted by the owner on 2026-12-18. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
 | T19 | mitigate | SSH on the NAS accepts key-based authentication only; remote access only over the tailnet; one administrator account, other accounts restricted and with two-factor authentication; the management interface only over HTTPS; unused packages removed (all 2026-12-19). Known limit: system updates of the NAS can reset the SSH settings, so they are checked again after each update. | Tested on 2026-12-19 (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)) |
 | T20 | mitigate | The earlier container was removed on 2026-12-19. Its replacement runs as a non-root user, sees only its own folders, has no access to the container runtime and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** replacement not built yet |
 | T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image with pinned versions, together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
 | T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement has memory and CPU limits and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
-| T23 | mitigate | Planned: only the two ingest ports are reachable from the cluster; the monitoring stack has memory limits and the 14-day retention, so a flood fills at most its own storage; dashboards and alerts mark gaps and outliers. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
+| T23 | mitigate | Only the two ingest ports are reachable from the cluster (see T15). Every container on the NAS has a memory limit, a read-only file system, no capabilities, no privilege escalation and no access to the container runtime; Prometheus storage is capped in size, so a flood fills at most its own storage. The NAS kernel does not support hard CPU limits; containers have CPU weights instead. Known limit: dashboards and alerts that mark gaps and outliers are not built yet. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), [`monitoring/compose.yaml`](../../monitoring/compose.yaml) |
 
 ## 4. Did we do a good job?
 
