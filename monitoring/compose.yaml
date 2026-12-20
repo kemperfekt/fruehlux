@@ -107,6 +107,7 @@ services:
       # Alert delivery (provisioning/alerting/contact-points.yaml).
       PUSHOVER_USER_KEY: ${PUSHOVER_USER_KEY:?set PUSHOVER_USER_KEY in .env}
       PUSHOVER_APP_TOKEN: ${PUSHOVER_APP_TOKEN:?set PUSHOVER_APP_TOKEN in .env}
+      HEALTHCHECKS_PING_URL: ${HEALTHCHECKS_PING_URL:?set HEALTHCHECKS_PING_URL in .env}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana-dashboards:ro

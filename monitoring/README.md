@@ -33,7 +33,7 @@ Every later deployment uses the copy on the NAS:
 sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
 ```
 
-The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key and app token from 1Password, asked once each), starts the stack and checks Prometheus, Pushgateway, Grafana and Loki. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key, app token and healthchecks.io ping URL from 1Password, asked once each), starts the stack and checks Prometheus, Pushgateway, Grafana and Loki. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
 
 ## Alerts
 
@@ -48,12 +48,12 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 | Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
 
-An outage of the NAS itself silences every rule; a dead man's switch outside the NAS covers that (ADR-0034).
+An outage of the NAS itself silences every rule. The dead man's switch covers that (ADR-0034): the rule *Heartbeat* fires as long as Prometheus and Grafana work and pings a check on healthchecks.io every five minutes; if the pings stop for ten minutes, healthchecks.io alerts through Pushover.
 
 ## Try it locally
 
 ```
-cp example.env .env   # set GRAFANA_ADMIN_PASSWORD and any 30 characters for the Pushover keys
+cp example.env .env   # set GRAFANA_ADMIN_PASSWORD, any 30 characters for the Pushover keys and any URL for the ping
 docker compose up -d
 ```
 
@@ -61,4 +61,4 @@ Grafana then answers on http://127.0.0.1:3000. `docker compose down -v` removes 
 
 ## Status
 
-Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover. Next: the dead man's switch, then the daily job.
+Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover, the dead man's switch runs on healthchecks.io. Next: the daily job.

@@ -180,3 +180,34 @@ groups:
             type: gt
             params:
             - 3
+  - uid: heartbeat
+    title: Heartbeat
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: OK
+    labels:
+      heartbeat: 'true'
+    annotations:
+      summary: Always firing while Prometheus and Grafana work; pings the dead man's switch.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: up{job="prometheus"}
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0

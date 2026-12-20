@@ -16,3 +16,14 @@ contactPoints:
           # Short texts: the default template lists every label and gets cut.
           title: '{{ if eq .Status "firing" }}Alert{{ else }}Resolved{{ end }}: {{ .CommonLabels.alertname }}'
           message: '{{ range .Alerts }}{{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} {{ .Annotations.summary }}{{ "\n" }}{{ end }}'
+  # Dead man's switch (ADR-0034): the always-firing heartbeat rule pings
+  # healthchecks.io; if the pings stop, healthchecks.io alerts through Pushover.
+  - orgId: 1
+    name: heartbeat
+    receivers:
+      - uid: heartbeat
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: ${HEALTHCHECKS_PING_URL}
+          httpMethod: POST
