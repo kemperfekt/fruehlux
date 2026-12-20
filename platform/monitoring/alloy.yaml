@@ -1,0 +1,200 @@
+# Grafana Alloy collects metrics and logs in the cluster and sends them to the
+# NAS by Prometheus remote write and Loki push over Tailscale (ADR-0034, push).
+# It reads node metrics from the host's /proc and /sys (read-only), container
+# metrics from the kubelet, workload state from kube-state-metrics and pod logs
+# through the Kubernetes API. The NAS addresses come from the encrypted secret
+# alloy-endpoints. Patch releases of the pinned minor version arrive
+# automatically; a new minor is a pull request.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  interval: 12h
+  url: https://grafana.github.io/helm-charts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alloy
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: alloy
+      version: "1.17.x"
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+  values:
+    crds:
+      create: false
+    # Read access only to what the configuration below uses; no secrets, no
+    # config maps, no kubelet proxy.
+    rbac:
+      rules:
+        - apiGroups: [""]
+          resources: ["pods", "pods/log", "namespaces", "services", "endpoints"]
+          verbs: ["get", "list", "watch"]
+        - apiGroups: ["discovery.k8s.io"]
+          resources: ["endpointslices"]
+          verbs: ["get", "list", "watch"]
+      clusterRules:
+        - apiGroups: [""]
+          resources: ["nodes", "nodes/metrics"]
+          verbs: ["get", "list", "watch"]
+    controller:
+      type: daemonset
+      volumes:
+        extra:
+          - {name: proc, hostPath: {path: /proc}}
+          - {name: sys, hostPath: {path: /sys}}
+          - {name: root, hostPath: {path: /}}
+          - {name: tmp, emptyDir: {sizeLimit: 512Mi}}
+    alloy:
+      enableReporting: false
+      storagePath: /tmp/alloy
+      envFrom:
+        - secretRef:
+            name: alloy-endpoints
+      extraEnv:
+        - name: NODE_NAME
+          valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+      mounts:
+        extra:
+          - {name: proc, mountPath: /host/proc, readOnly: true}
+          - {name: sys, mountPath: /host/sys, readOnly: true}
+          - {name: root, mountPath: /host/root, readOnly: true, mountPropagation: HostToContainer}
+          - {name: tmp, mountPath: /tmp}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 473
+        runAsGroup: 473
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+        seccompProfile: {type: RuntimeDefault}
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {memory: 320Mi}
+      configMap:
+        content: |
+          // Where everything goes: Prometheus and Loki on the NAS (ADR-0034).
+          prometheus.remote_write "nas" {
+            endpoint {
+              url = sys.env("PROMETHEUS_REMOTE_WRITE_URL")
+            }
+            external_labels = {cluster = "fruehlux"}
+          }
+
+          loki.write "nas" {
+            endpoint {
+              url = sys.env("LOKI_PUSH_URL")
+            }
+            external_labels = {cluster = "fruehlux"}
+          }
+
+          // Server: CPU, memory, disk, network (embedded node exporter).
+          prometheus.exporter.unix "node" {
+            procfs_path = "/host/proc"
+            sysfs_path  = "/host/sys"
+            rootfs_path = "/host/root"
+          }
+
+          prometheus.scrape "node" {
+            targets         = prometheus.exporter.unix.node.targets
+            scrape_interval = "30s"
+            forward_to      = [prometheus.remote_write.nas.receiver]
+          }
+
+          // Containers: memory and CPU per pod, from the kubelet's cAdvisor.
+          discovery.kubernetes "nodes" {
+            role = "node"
+          }
+
+          discovery.relabel "cadvisor" {
+            targets = discovery.kubernetes.nodes.targets
+            rule {
+              source_labels = ["__meta_kubernetes_node_address_InternalIP"]
+              replacement   = "$1:10250"
+              target_label  = "__address__"
+            }
+            rule {
+              replacement  = "/metrics/cadvisor"
+              target_label = "__metrics_path__"
+            }
+          }
+
+          prometheus.scrape "cadvisor" {
+            targets           = discovery.relabel.cadvisor.output
+            scheme            = "https"
+            bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+            tls_config {
+              ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+            }
+            scrape_interval = "30s"
+            job_name        = "cadvisor"
+            forward_to      = [prometheus.relabel.cadvisor.receiver]
+          }
+
+          // Keep only the container series the dashboards use.
+          prometheus.relabel "cadvisor" {
+            rule {
+              source_labels = ["__name__"]
+              regex         = "container_(cpu_usage_seconds_total|memory_working_set_bytes|oom_events_total|network_(receive|transmit)_bytes_total)"
+              action        = "keep"
+            }
+            forward_to = [prometheus.remote_write.nas.receiver]
+          }
+
+          // Workloads: kube-state-metrics in this namespace.
+          discovery.kubernetes "ksm" {
+            role = "service"
+            namespaces {
+              names = ["monitoring"]
+            }
+            selectors {
+              role  = "service"
+              label = "app.kubernetes.io/name=kube-state-metrics"
+            }
+          }
+
+          prometheus.scrape "ksm" {
+            targets         = discovery.kubernetes.ksm.targets
+            scrape_interval = "30s"
+            job_name        = "kube-state-metrics"
+            forward_to      = [prometheus.remote_write.nas.receiver]
+          }
+
+          // Logs of every pod on this node, read through the Kubernetes API.
+          discovery.kubernetes "pods" {
+            role = "pod"
+            selectors {
+              role  = "pod"
+              field = "spec.nodeName=" + sys.env("NODE_NAME")
+            }
+          }
+
+          discovery.relabel "pods" {
+            targets = discovery.kubernetes.pods.targets
+            rule {
+              source_labels = ["__meta_kubernetes_namespace"]
+              target_label  = "namespace"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_container_name"]
+              target_label  = "container"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+              separator     = ""
+              target_label  = "app"
+            }
+          }
+
+          loki.source.kubernetes "pods" {
+            targets    = discovery.relabel.pods.output
+            forward_to = [loki.write.nas.receiver]
+          }

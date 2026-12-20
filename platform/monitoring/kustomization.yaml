@@ -1,0 +1,11 @@
+# Cluster agents for the monitoring stack on the Synology (ADR-0034): Alloy
+# sends metrics and logs to the NAS over Tailscale (push); kube-state-metrics
+# describes the workloads. Nothing here listens for the NAS.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - endpoints.sops.yaml
+  - kube-state-metrics.yaml
+  - alloy.yaml
+  - network-policy.yaml

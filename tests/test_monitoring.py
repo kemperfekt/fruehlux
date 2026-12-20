@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent / "monitoring"
-PUBLISHING = {"grafana", "loki", "pushgateway"}
+PUBLISHING = {"grafana", "loki", "prometheus", "pushgateway"}
 
 
 def load(path: str) -> Any:
@@ -79,7 +79,16 @@ def test_loki_deletes_logs_after_14_days() -> None:
 def test_prometheus_scrapes_pushgateway_with_honored_labels() -> None:
     jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
     assert jobs["pushgateway"]["honor_labels"] is True
-    assert {"prometheus", "pushgateway", "blackbox-https", "cluster"} <= set(jobs)
+    assert {"prometheus", "pushgateway", "blackbox-https"} <= set(jobs)
+
+
+def test_prometheus_receives_the_cluster_by_remote_write_only() -> None:
+    # ADR-0034, push: the NAS never scrapes the cluster.
+    assert "--web.enable-remote-write-receiver" in services()["prometheus"]["command"]
+    jobs = load("prometheus/prometheus.yml")["scrape_configs"]
+    for job in jobs:
+        assert "file_sd_configs" not in job, job["job_name"]
+        assert "kubernetes_sd_configs" not in job, job["job_name"]
 
 
 def test_probed_addresses_are_public_https() -> None:

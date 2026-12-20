@@ -1,0 +1,21 @@
+# Cluster agents of the monitoring stack (ADR-0034), with SOPS decryption for
+# the NAS addresses. Independent of apps/: an application never waits for
+# monitoring, and monitoring never blocks a rollout.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/monitoring
+  prune: true
+  wait: true
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

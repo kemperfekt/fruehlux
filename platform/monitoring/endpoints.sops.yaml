@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: alloy-endpoints
+    namespace: monitoring
+type: Opaque
+stringData:
+    PROMETHEUS_REMOTE_WRITE_URL: ENC[AES256_GCM,data:/uRS0Yg6fGftTu2oNOZHnnl5B1IqKYsYB9kbNwHG+6y/n3d9Fyw=,iv:8y1ptkEtCf8p4uN42bokbD9PCqOPxg4uDavSWziutYg=,tag:aID+VJG7MduczD5Us1Y/Gg==,type:str]
+    LOKI_PUSH_URL: ENC[AES256_GCM,data:vPIXG+btYMcEaEIWnte1EXT2y9QBy4fFgBuczZjdMUf0m/zy7ohinbuX,iv:jJ02eu3cSryFmdlafqCPF0WGQJjYGbNKzznXzQyPb8g=,tag:/FPIIO+grfsQBju6ytHBXA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA4VHNIVktCcUF3TGMxMW91
+            bGpCL3p0b3Bqa0E4WUZIYzJqaGJQV3NsZTJnCjRremMydmNhWnZ2ZkUyVVpQbTFD
+            cDJBeHhWckF5Z25HdkF3L3BhaE0zbmcKLS0tIDdudnRqQXBjdmE3Y1h3YkdCaHc5
+            UHFUYm5RTVVQTmZnU3p6Unp3czlOSjgKwQ12ecckHej5KMQWJdvr/Qd6Rdm1D9kz
+            cHpet1gEdLnzx8LOPRONgHMswcvYeRCNu5dSYYR/9SBFa4fV8U5WxQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age16fwcpvrrkxfh5f3fsszd6xpqpgpp5yqgryl6m0y4tgvu4v6ztczqcgrtjt
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-20T10:28:03Z"
+    mac: ENC[AES256_GCM,data:YDjGxMI5VtuzXBsLnt29bHr/PzuE7Rzqw+4beYog0RU/w6Pyck44LMM8/AFaY9gX8lgdCJtryFVwz/j+biM+Z7wb544yE16XcBmqOAxVMGjhgMnTU3Xi+MzQ912ejiwqL18bBTyi0fTDJjMt/ILilDtaVJtS52y2MVoLoJYoYW4=,iv:oZCJ1Mdc7vuCZrdG3ItBLJx4MLvtvswBGz1xvzenDRk=,tag:DNVRIo8meeO8smV8LPloKg==,type:str]
+    version: 3.13.3

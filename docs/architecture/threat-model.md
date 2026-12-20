@@ -52,7 +52,7 @@ flowchart LR
   flux -->|F5 pull, public| repo
   server -->|F6 image pull| ghcr
   apps -->|F3 HTTPS| openai[OpenAI API]
-  nas -.->|F13 scrape, logs, planned| server
+  server -.->|F13 metrics and logs push, planned| nas
   klarflux[klarflux run] -.->|F14 push figures, planned| nas
   owner -->|F15 SSH| nas
   subgraph home [Trust boundary: NAS in the home network]
@@ -76,7 +76,7 @@ flowchart LR
 | F10 | Development sessions and contributors → branches and pull requests | Data flow | Development → repository |
 | F11 | Application repositories → images on GHCR | Data flow | Other repository → platform supply chain |
 | F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
-| F13 | NAS ↔ cluster: metrics scrape, log shipping (planned) | Data flow | Home network → tailnet → server |
+| F13 | Cluster → NAS: metrics by remote write, logs by Loki push (ADR-0034, push; planned) | Data flow | Server → tailnet → home network |
 | F14 | klarflux run → Pushgateway on the NAS (planned) | Data flow | GitHub Actions → tailnet → home network |
 | F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
 | F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
