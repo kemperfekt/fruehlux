@@ -1,6 +1,6 @@
 # Shared building blocks
 
-fruehlux shares some building blocks with other projects by the same author ([ADR-0012](architecture/adr/0012-shared-building-blocks.md)). This list records where each one comes from and whether it still matches its origin. Check it before changing a building block listed here, and update it in the same pull request.
+fruehlux uses the shared building blocks of the software factory. Since 2026-12-20 the factory lives in the private umbrella repository Attention-Matters (its ADR-0001 supersedes [ADR-0012](architecture/adr/0012-shared-building-blocks.md)); the reference implementations of the scripts in `tools/` and their tests stay in fruehlux. The column *Origin* names where a building block was first built. This list records where each one comes from and whether it still matches its origin. Check it before changing a building block listed here, and update it in the same pull request.
 
 **Status:** *same* (identical to the origin), *adapted* (same principle, project-specific content), *diverging* (deliberately different).
 

@@ -1,12 +1,12 @@
 ---
 title: "ADR-0012: Share proven building blocks across projects"
 date: 2026-12-02
-status: Accepted
+status: Superseded by Attention-Matters ADR-0001
 ---
 
 # ADR-0012 – Share proven building blocks across projects
 
-**Status:** Accepted
+**Status:** Superseded on 2026-12-20 by ADR-0001 of the umbrella repository Attention-Matters (private): the software factory moved there; projects keep their `docs/factory.md` lists as before.
 **Date:** 2026-12-02
 **Author:** kemperfekt
 
