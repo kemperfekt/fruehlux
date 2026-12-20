@@ -166,9 +166,9 @@ A short entry for each building block of the platform: what it is for, why it wa
 ## Grafana
 
 - **Purpose:** shows metrics and logs as dashboards and sends alerts.
-- **Why:** the common user interface for Prometheus and Loki; data sources and dashboards are provisioned from files in `monitoring/grafana/`, so the repository stays the source of truth.
+- **Why:** the common user interface for Prometheus and Loki; data sources, dashboards and alert rules are provisioned from files in `monitoring/grafana/`, so the repository stays the source of truth. Alerts reach the owner's phone through Pushover, a one-time app licence; Grafana and the dead man's switch service both support it natively.
 - **Strengths and weaknesses:** rich and widely known; dashboard JSON is verbose to review.
-- **What goes wrong:** a dashboard is changed in the UI and lost on restart; prevented by read-only provisioning.
+- **What goes wrong:** a dashboard is changed in the UI and lost on restart; prevented by read-only provisioning. If the NAS is down, no alert is sent at all; the dead man's switch outside the NAS notices that.
 
 ## Grafana Alloy
 

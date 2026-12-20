@@ -1,0 +1,182 @@
+# Alert rules, provisioned from files (ADR-0034); changes in the UI are not kept.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: fruehlux
+  folder: fruehlux
+  interval: 1m
+  rules:
+  - uid: site-down
+    title: Website not reachable
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: '{{ $labels.instance }} has not answered for 5 minutes.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 1 - probe_success{job="blackbox-https"}
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: certificate-expiry
+    title: Certificate expires soon
+    condition: B
+    for: 1h
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The certificate of {{ $labels.instance }} expires in less than 14 days; the renewal has failed.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 14
+  - uid: cluster-silent
+    title: No data from the cluster
+    condition: B
+    for: 10m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: 'The cluster has sent no metrics for 10 minutes: server, Alloy or the Tailscale link is down.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: count(node_load1{cluster="fruehlux"})
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+  - uid: server-memory
+    title: Server memory low
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: Less than 10 % memory available on the server for 10 minutes.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 100 * node_memory_MemAvailable_bytes{cluster="fruehlux"} / node_memory_MemTotal_bytes{cluster="fruehlux"}
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 10
+  - uid: server-disk
+    title: Server disk filling up
+    condition: B
+    for: 30m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: Less than 15 % free on the server's root disk.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 100 * node_filesystem_avail_bytes{cluster="fruehlux",mountpoint="/"} / node_filesystem_size_bytes{cluster="fruehlux",mountpoint="/"}
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 15
+  - uid: pod-restarts
+    title: Container keeps restarting
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: '{{ $labels.namespace }}/{{ $labels.pod }} restarted more than 3 times in 15 minutes.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: increase(kube_pod_container_status_restarts_total{cluster="fruehlux"}[15m])
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 3

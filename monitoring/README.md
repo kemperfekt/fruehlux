@@ -10,7 +10,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
 | `blackbox/blackbox.yml` | Probe modules for the public addresses |
 | `loki/loki.yaml` | Log storage, deleted after 14 days (ADR-0021) |
-| `grafana/provisioning/`, `grafana/dashboards/` | Data sources and dashboards |
+| `grafana/provisioning/`, `grafana/dashboards/` | Data sources, dashboards, alert rules and their delivery to Pushover |
 
 ## Design rules
 
@@ -33,12 +33,27 @@ Every later deployment uses the copy on the NAS:
 sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
 ```
 
-The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters), starts the stack and checks Prometheus, Pushgateway and Grafana. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki starts only with `--with-loki`, once the privacy statement names the NAS as a storage location of access logs (ADR-0034).
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key and app token from 1Password, asked once each), starts the stack and checks Prometheus, Pushgateway, Grafana and Loki. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
+
+## Alerts
+
+Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
+
+| Rule | Fires when |
+| --- | --- |
+| Website not reachable | a public address has not answered for 5 minutes |
+| Certificate expires soon | a certificate is valid for less than 14 days, so its renewal failed |
+| No data from the cluster | no server metrics have arrived for 10 minutes |
+| Server memory low | less than 10 % memory is available for 10 minutes |
+| Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
+| Container keeps restarting | a container restarted more than 3 times in 15 minutes |
+
+An outage of the NAS itself silences every rule; a dead man's switch outside the NAS covers that (ADR-0034).
 
 ## Try it locally
 
 ```
-cp example.env .env   # set GRAFANA_ADMIN_PASSWORD
+cp example.env .env   # set GRAFANA_ADMIN_PASSWORD and any 30 characters for the Pushover keys
 docker compose up -d
 ```
 
@@ -46,4 +61,4 @@ Grafana then answers on http://127.0.0.1:3000. `docker compose down -v` removes 
 
 ## Status
 
-Story 8: the stack as code, the cluster agents (`platform/monitoring/`) and the deployment script, tested locally. The tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Next: first deployment on the NAS without Loki, Loki after the privacy statement, then the daily job and alerting.
+Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover. Next: the dead man's switch, then the daily job.

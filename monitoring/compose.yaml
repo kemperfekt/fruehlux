@@ -104,6 +104,9 @@ services:
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
       GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      # Alert delivery (provisioning/alerting/contact-points.yaml).
+      PUSHOVER_USER_KEY: ${PUSHOVER_USER_KEY:?set PUSHOVER_USER_KEY in .env}
+      PUSHOVER_APP_TOKEN: ${PUSHOVER_APP_TOKEN:?set PUSHOVER_APP_TOKEN in .env}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
@@ -115,8 +118,7 @@ services:
     # Grafana 13 needs about 320 MiB right after start; less makes pages time out.
     mem_limit: 768m
     cpu_shares: 512
-    # Loki is not a dependency: it starts only once the privacy statement names
-    # the NAS as a storage location of access logs (deploy.sh --with-loki).
+    # Loki is not a dependency: logs are optional for dashboards and alerts.
     depends_on:
       - prometheus
 

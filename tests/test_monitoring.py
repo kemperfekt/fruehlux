@@ -113,17 +113,18 @@ def test_dashboards_are_valid_and_read_only() -> None:
 def test_example_env_has_no_password() -> None:
     lines = (ROOT / "example.env").read_text(encoding="utf-8").splitlines()
     assert "GRAFANA_ADMIN_PASSWORD=" in lines
+    assert "PUSHOVER_USER_KEY=" in lines
+    assert "PUSHOVER_APP_TOKEN=" in lines
 
 
-def test_grafana_does_not_start_loki() -> None:
-    # Loki starts only with deploy.sh --with-loki (privacy statement first).
+def test_grafana_does_not_depend_on_loki() -> None:
     assert "loki" not in services()["grafana"].get("depends_on", [])
 
 
-def test_deploy_script_starts_loki_only_on_request() -> None:
+def test_deploy_script_starts_every_service() -> None:
+    # The privacy statement names the NAS as storage of access logs (2026-12-20).
     script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
-    assert "SERVICES=(prometheus pushgateway blackbox grafana)" in script
-    assert "--with-loki) SERVICES+=(loki)" in script
+    assert "SERVICES=(prometheus pushgateway blackbox loki grafana)" in script
 
 
 def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(tmp_path: Path) -> None:
@@ -159,3 +160,46 @@ def test_dashboard_panels_have_explicit_thresholds():
     dashboard = json.loads((ROOT / "grafana/dashboards/public-addresses.json").read_text())
     for panel in dashboard["panels"]:
         assert panel["fieldConfig"]["defaults"].get("thresholds"), panel["title"]
+
+
+ALERTING = ROOT / "grafana/provisioning/alerting"
+
+
+def test_pushover_keys_come_from_the_environment() -> None:
+    contact = yaml.safe_load((ALERTING / "contact-points.yaml").read_text(encoding="utf-8"))
+    settings = contact["contactPoints"][0]["receivers"][0]["settings"]
+    assert settings["userKey"] == "${PUSHOVER_USER_KEY}"
+    assert settings["apiToken"] == "${PUSHOVER_APP_TOKEN}"
+    env = services()["grafana"]["environment"]
+    assert env["PUSHOVER_USER_KEY"].startswith("${PUSHOVER_USER_KEY:?")
+    assert env["PUSHOVER_APP_TOKEN"].startswith("${PUSHOVER_APP_TOKEN:?")
+
+
+def test_every_alert_goes_to_pushover() -> None:
+    policies = yaml.safe_load((ALERTING / "policies.yaml").read_text(encoding="utf-8"))
+    assert policies["policies"][0]["receiver"] == "pushover"
+
+
+def test_alert_rules_are_complete() -> None:
+    rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
+    uids = set()
+    for group in rules["groups"]:
+        for rule in group["rules"]:
+            uids.add(rule["uid"])
+            assert rule["condition"] in {d["refId"] for d in rule["data"]}, rule["uid"]
+            assert rule["annotations"]["summary"], rule["uid"]
+            assert "$$" not in rule["annotations"]["summary"], rule["uid"]
+    assert {"site-down", "certificate-expiry", "cluster-silent"} <= uids
+
+
+def test_silent_cluster_alerts() -> None:
+    # No data from the cluster is the failure itself, not a gap to ignore.
+    rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
+    rule = next(r for g in rules["groups"] for r in g["rules"] if r["uid"] == "cluster-silent")
+    assert rule["noDataState"] == "Alerting"
+
+
+def test_deploy_asks_for_pushover_keys() -> None:
+    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    assert "ensure_pushover" in script
+    assert "^[A-Za-z0-9]{30}$" in script

@@ -1,0 +1,10 @@
+# One route: every alert goes to Pushover, grouped by rule, repeated twice a day
+# while it keeps firing.
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: pushover
+    group_by: ["alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
