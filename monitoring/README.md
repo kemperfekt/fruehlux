@@ -16,7 +16,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 
 - Images pinned by tag and digest; Dependabot proposes updates.
 - Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
-- Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, on `BIND_ADDRESS` (default `127.0.0.1`). Data stays in named Docker volumes.
+- Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
 - Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract).
 
 ## Deploy on the NAS
@@ -33,7 +33,7 @@ Every later deployment uses the copy on the NAS:
 sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
 ```
 
-The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (Tailscale address from `tailscale ip -4`, Grafana password asked once, at least 16 characters), starts the stack and checks Prometheus, Pushgateway and Grafana. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki starts only with `--with-loki`, once the privacy statement names the NAS as a storage location of access logs (ADR-0034).
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters), starts the stack and checks Prometheus, Pushgateway and Grafana. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki starts only with `--with-loki`, once the privacy statement names the NAS as a storage location of access logs (ADR-0034).
 
 ## Try it locally
 
