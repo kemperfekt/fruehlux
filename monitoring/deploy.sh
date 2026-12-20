@@ -119,9 +119,9 @@ fix_bind_address() { # an address that is on no interface cannot be bound
   fi
 }
 
-check() { # url -> waits up to 60 s for HTTP 200
-  local url="$1"
-  for _ in $(seq 1 30); do
+check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
+  local url="$1" tries=$(( ${2:-60} / 2 ))
+  for _ in $(seq 1 "$tries"); do
     if curl -fs -o /dev/null "$url"; then
       log "ok: $url"
       return
@@ -145,7 +145,9 @@ compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
 address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
 check "http://$address:9090/-/ready"
 check "http://$address:9091/-/ready"
-check "http://$address:3000/api/health"
+# Grafana migrates its database on the first start; on NAS disks that takes
+# several minutes.
+check "http://$address:3000/api/health" 600
 if [[ " ${SERVICES[*]} " == *" loki "* ]]; then
   check "http://$address:3100/ready"
 fi
