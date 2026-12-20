@@ -8,6 +8,10 @@
 # blackbox exporter is reachable inside the Compose network only.
 #
 # Images are pinned by tag and digest; Dependabot updates them.
+#
+# CPU: the Synology kernel has no CFS quota, so hard CPU limits (cpus) are
+# refused; cpu_shares weights the containers against each other instead.
+# Memory limits work and are the hard boundary.
 
 x-hardening: &hardening
   restart: unless-stopped
@@ -41,7 +45,7 @@ services:
     ports:
       - ${BIND_ADDRESS:-127.0.0.1}:9090:9090
     mem_limit: 1g
-    cpus: 1.0
+    cpu_shares: 1024
     depends_on:
       - pushgateway
       - blackbox
@@ -57,7 +61,7 @@ services:
     ports:
       - ${BIND_ADDRESS:-127.0.0.1}:9091:9091
     mem_limit: 128m
-    cpus: 0.25
+    cpu_shares: 256
 
   blackbox:
     <<: *hardening
@@ -67,7 +71,7 @@ services:
     volumes:
       - ./blackbox:/etc/blackbox:ro
     mem_limit: 64m
-    cpus: 0.25
+    cpu_shares: 256
 
   loki:
     <<: *hardening
@@ -82,7 +86,7 @@ services:
     ports:
       - ${BIND_ADDRESS:-127.0.0.1}:3100:3100
     mem_limit: 768m
-    cpus: 1.0
+    cpu_shares: 1024
 
   grafana:
     <<: *hardening
@@ -109,7 +113,7 @@ services:
     ports:
       - ${BIND_ADDRESS:-127.0.0.1}:3000:3000
     mem_limit: 384m
-    cpus: 0.5
+    cpu_shares: 512
     # Loki is not a dependency: it starts only once the privacy statement names
     # the NAS as a storage location of access logs (deploy.sh --with-loki).
     depends_on:
