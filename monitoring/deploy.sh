@@ -138,8 +138,10 @@ fetch "$commit"
 if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
 
 log "starting: ${SERVICES[*]}"
+# Recreate every time: the bind mounts point into current/, which each deploy
+# replaces, and compose does not notice changed config files on its own.
 compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
-  -f "$DIR/current/compose.yaml" up -d "${SERVICES[@]}"
+  -f "$DIR/current/compose.yaml" up -d --force-recreate "${SERVICES[@]}"
 
 # shellcheck disable=SC1091
 address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"

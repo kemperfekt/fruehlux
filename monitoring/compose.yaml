@@ -112,7 +112,8 @@ services:
       - /tmp
     ports:
       - ${BIND_ADDRESS:-127.0.0.1}:3000:3000
-    mem_limit: 384m
+    # Grafana 13 needs about 320 MiB right after start; less makes pages time out.
+    mem_limit: 768m
     cpu_shares: 512
     # Loki is not a dependency: it starts only once the privacy statement names
     # the NAS as a storage location of access logs (deploy.sh --with-loki).
