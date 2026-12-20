@@ -7,6 +7,7 @@ fruehlux shares some building blocks with other projects by the same author ([AD
 | Building block | Files | Origin | Status | Reason for deviation |
 | --- | --- | --- | --- | --- |
 | No tool attribution, commit identity | `CLAUDE.md` (rules), `.claude/settings.json` | Klarflux | same | – |
+| Public write guard (no open weaknesses in public places) | `CLAUDE.md` (hard rule), `SECURITY.md`, `tools/public_write_guard.py`, `tests/test_public_write_guard.py`, `.claude/settings.json` (hook) | fruehlux | same | – |
 | Commit hygiene check | `tools/check_commit_hygiene.py`, `tests/test_commit_hygiene.py` | Klarflux | same | Docstring without a reference to a Klarflux principle |
 | Removal of tool attribution | `tools/strip_attribution.py`, `tests/test_strip_attribution.py`, `.github/workflows/strip-attribution.yml` | Klarflux | adapted | Docstring without a reference to a Klarflux principle; also removes the leading "requested by" header with a project thread link. To flow back to Klarflux. |
 | Commit hygiene CI job | `.github/workflows/ci.yml`, job *Commit hygiene* | Klarflux | adapted | Hardened: the commit range is passed through an environment variable and checkout credentials are not persisted. To flow back to Klarflux when a Klarflux story touches its CI. |
