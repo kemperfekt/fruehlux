@@ -110,9 +110,10 @@ services:
       - ${BIND_ADDRESS:-127.0.0.1}:3000:3000
     mem_limit: 384m
     cpus: 0.5
+    # Loki is not a dependency: it starts only once the privacy statement names
+    # the NAS as a storage location of access logs (deploy.sh --with-loki).
     depends_on:
       - prometheus
-      - loki
 
 volumes:
   prometheus-data:
