@@ -20,6 +20,8 @@ jobs:
   update:
     name: Update ${{ matrix.name }} image
     runs-on: ubuntu-latest
+    # The bot's key lives only in this environment, which only main may use.
+    environment: bot
     strategy:
       fail-fast: false
       matrix:

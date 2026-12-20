@@ -24,6 +24,8 @@ jobs:
   generate:
     name: Generate Flux manifests
     runs-on: ubuntu-latest
+    # The bot's key lives only in this environment, which only main may use.
+    environment: bot
     steps:
       - name: Create bot token
         id: app
