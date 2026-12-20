@@ -1,19 +1,20 @@
 #!/bin/bash
 # Deploys the monitoring stack on the Synology (ADR-0034). Run it as an
-# administrator over SSH:  sudo bash deploy.sh [--with-loki]
+# administrator over SSH:  sudo bash deploy.sh
 #
 # It downloads monitoring/ from the latest commit on main of kemperfekt/fruehlux
 # into $MONITORING_DIR/current, writes the git-ignored .env once (Tailscale
-# address, Grafana password), starts the stack with Docker Compose and checks
+# address, Grafana password, Pushover keys), starts the stack with Docker Compose and checks
 # that it answers. Ports listen on the Tailscale address if it is on an
 # interface, otherwise on 127.0.0.1 (see bind_address). The deployed commit
 # is recorded in $MONITORING_DIR/DEPLOYED.
-# Loki starts only with --with-loki (privacy statement first).
+# The privacy statement names the NAS as storage of access logs (2026-12-20),
+# so Loki starts with the rest; --with-loki is still accepted and changes nothing.
 set -euo pipefail
 
 REPO="kemperfekt/fruehlux"
 DIR="${MONITORING_DIR:-/volume1/docker/fruehlux-monitoring}"
-SERVICES=(prometheus pushgateway blackbox grafana)
+SERVICES=(prometheus pushgateway blackbox loki grafana)
 PATH="/usr/local/bin:/usr/bin:/bin:${PATH}"
 
 log() { printf '== %s\n' "$*"; }
@@ -21,7 +22,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 for arg in "$@"; do
   case "$arg" in
-    --with-loki) SERVICES+=(loki) ;;
+    --with-loki) ;;
     *) fail "unknown argument: $arg" ;;
   esac
 done
@@ -119,6 +120,22 @@ fix_bind_address() { # an address that is on no interface cannot be bound
   fi
 }
 
+ensure_pushover() { # asks once for the Pushover keys that deliver alerts
+  local name value
+  for name in PUSHOVER_USER_KEY PUSHOVER_APP_TOKEN; do
+    grep -q "^$name=." "$DIR/.env" && continue
+    value="${!name:-}"
+    if [ -z "$value" ]; then
+      read -r -s -p "$name (from 1Password, entry Pushover): " value
+      echo
+    fi
+    [[ "$value" =~ ^[A-Za-z0-9]{30}$ ]] || fail "$name must be 30 letters or digits"
+    sed -i "/^$name=/d" "$DIR/.env"
+    printf '%s=%s\n' "$name" "$value" >>"$DIR/.env"
+    log "added $name to $DIR/.env"
+  done
+}
+
 check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
   local url="$1" tries=$(( ${2:-60} / 2 ))
   for _ in $(seq 1 "$tries"); do
@@ -136,6 +153,7 @@ commit="$(latest_commit)"
 log "deploying $REPO monitoring/ at $commit"
 fetch "$commit"
 if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
+ensure_pushover
 
 log "starting: ${SERVICES[*]}"
 # Recreate every time: the bind mounts point into current/, which each deploy
@@ -150,9 +168,7 @@ check "http://$address:9091/-/ready"
 # Grafana migrates its database on the first start; on NAS disks that takes
 # several minutes.
 check "http://$address:3000/api/health" 600
-if [[ " ${SERVICES[*]} " == *" loki "* ]]; then
-  check "http://$address:3100/ready"
-fi
+check "http://$address:3100/ready"
 
 printf '%s %s\n' "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$DIR/DEPLOYED"
 log "done; Grafana: http://$(tailscale_address || true):3000 in the tailnet"

@@ -1,0 +1,18 @@
+# Alerts go to the owner's phone through Pushover (owner's choice 2026-12-20).
+# The keys come from the git-ignored .env on the NAS (deploy.sh asks for them).
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: pushover
+    receivers:
+      - uid: pushover
+        type: pushover
+        disableResolveMessage: false
+        settings:
+          userKey: ${PUSHOVER_USER_KEY}
+          apiToken: ${PUSHOVER_APP_TOKEN}
+          priority: 0
+          okPriority: -1
+          # Short texts: the default template lists every label and gets cut.
+          title: '{{ if eq .Status "firing" }}Alert{{ else }}Resolved{{ end }}: {{ .CommonLabels.alertname }}'
+          message: '{{ range .Alerts }}{{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} {{ .Annotations.summary }}{{ "\n" }}{{ end }}'
