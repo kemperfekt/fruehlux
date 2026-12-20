@@ -36,7 +36,9 @@ def test_images_are_pinned_by_tag_and_digest() -> None:
 def test_every_service_is_limited_and_restarts() -> None:
     for name, service in services().items():
         assert service.get("mem_limit"), name
-        assert service.get("cpus"), name
+        # The Synology kernel refuses cpus (no CFS quota); weights instead.
+        assert "cpus" not in service, name
+        assert service.get("cpu_shares"), name
         assert service.get("restart") == "unless-stopped", name
 
 

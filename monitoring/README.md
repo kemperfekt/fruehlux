@@ -15,7 +15,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 ## Design rules
 
 - Images pinned by tag and digest; Dependabot proposes updates.
-- Every container has a memory and CPU limit, restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
+- Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
 - Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, on `BIND_ADDRESS` (default `127.0.0.1`). Data stays in named Docker volumes.
 - Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract).
 
