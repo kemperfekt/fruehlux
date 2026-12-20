@@ -1,6 +1,6 @@
-# Prometheus on the Synology (ADR-0034). Scrape targets in the cluster are
-# added once the cluster agents run (story 8, step 2); their addresses come
-# from file-based discovery under targets/.
+# Prometheus on the Synology (ADR-0034). It scrapes only what runs on the NAS;
+# the cluster's series arrive by remote write from Alloy (push), so nothing
+# here reaches into the cluster.
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
@@ -38,10 +38,3 @@ scrape_configs:
   - job_name: blackbox-exporter
     static_configs:
       - targets: ["blackbox:9115"]
-
-  # Cluster agents (node-exporter, kube-state-metrics, application /metrics),
-  # reached over Tailscale. The target files are added in step 2.
-  - job_name: cluster
-    file_sd_configs:
-      - files:
-          - /etc/prometheus/targets/*.yml

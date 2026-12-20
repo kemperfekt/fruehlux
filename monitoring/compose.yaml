@@ -2,10 +2,10 @@
 # configuration next to it are the only source of truth: nothing is configured
 # by hand in the Grafana UI. Deployed with Docker Compose (Container Manager).
 #
-# Reachability: only Grafana, Loki (log ingest) and the Pushgateway publish a
-# port, and only on BIND_ADDRESS from the git-ignored .env file (default
-# 127.0.0.1). Prometheus and the blackbox exporter are reachable inside the
-# Compose network only.
+# Reachability: only Grafana, Prometheus (remote write from the cluster), Loki
+# (log push from the cluster) and the Pushgateway publish a port, and only on
+# BIND_ADDRESS from the git-ignored .env file (default 127.0.0.1). The
+# blackbox exporter is reachable inside the Compose network only.
 #
 # Images are pinned by tag and digest; Dependabot updates them.
 
@@ -33,9 +33,13 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=400d
       - --storage.tsdb.retention.size=10GB
+      # The cluster's Alloy sends its series here (ADR-0034, push).
+      - --web.enable-remote-write-receiver
     volumes:
       - ./prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
+    ports:
+      - ${BIND_ADDRESS:-127.0.0.1}:9090:9090
     mem_limit: 1g
     cpus: 1.0
     depends_on:

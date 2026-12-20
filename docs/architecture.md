@@ -137,7 +137,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Prometheus
 
-- **Purpose:** stores metrics as time series; it pulls ("scrapes") them every 30 seconds from the services it watches.
+- **Purpose:** stores metrics as time series. On the NAS it pulls ("scrapes") the Pushgateway and the blackbox exporter every 30 seconds; the cluster's series arrive by remote write from Alloy.
 - **Why:** the standard for metrics in Kubernetes; pull means a target that stops answering is noticed at once.
 - **Strengths and weaknesses:** simple single binary, powerful query language (PromQL); not meant for long-term storage at large scale, which this platform does not need (kept 400 days, at most 10 GB).
 - **What goes wrong:** a target is unreachable; visible as `up == 0` for that target.
@@ -169,3 +169,17 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** the common user interface for Prometheus and Loki; data sources and dashboards are provisioned from files in `monitoring/grafana/`, so the repository stays the source of truth.
 - **Strengths and weaknesses:** rich and widely known; dashboard JSON is verbose to review.
 - **What goes wrong:** a dashboard is changed in the UI and lost on restart; prevented by read-only provisioning.
+
+## Grafana Alloy
+
+- **Purpose:** the one agent in the cluster: it collects server metrics (embedded node exporter), container metrics from the kubelet, workload state from kube-state-metrics and the logs of every pod, and sends them to Prometheus and Loki on the NAS over Tailscale ([ADR-0034](architecture/adr/0034-metrics-stack-on-synology.md), push).
+- **Why:** push means nothing in the cluster listens for the NAS and a rebuilt server needs no change on the NAS; one agent for metrics and logs instead of three (node-exporter, a log shipper, a Prometheus agent).
+- **Strengths and weaknesses:** small, buffers short outages of the NAS, configured as code in `platform/monitoring/alloy.yaml`; its own configuration language is one more thing to learn.
+- **What goes wrong:** the NAS is unreachable for longer than the buffer holds, and figures are lost for that time; noticed as a gap in the dashboards and by the dead-man's switch.
+
+## kube-state-metrics
+
+- **Purpose:** turns the state of Kubernetes objects into metrics: which pods run, restart or wait, and how many replicas a deployment wants and has.
+- **Why:** the kubelet reports resource use, but not whether a workload is healthy from Kubernetes' point of view; this is the standard source for that.
+- **Strengths and weaknesses:** small and read-only; describes only the object kinds listed in its configuration (no secrets, no config maps).
+- **What goes wrong:** it stops, and workload panels go empty while node panels still show data; noticed in the dashboards.
