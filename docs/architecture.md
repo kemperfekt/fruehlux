@@ -127,3 +127,45 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** one theme, one pipeline and one image for pages that share almost everything; a new project page is a file there; a new site with its own domain is a folder there and a host name here.
 - **Strengths and weaknesses:** tiny (one nginx pod, 64 MiB limit, no outgoing connections), strict Content-Security-Policy set by the pages; one broken build blocks every site.
 - **What goes wrong:** the image cannot be pulled (package not public) or a host is missing in the image's nginx map; the pod stays in `ImagePullBackOff` or the host answers 404 ([runbook](runbooks/ingress.md)).
+
+## Monitoring stack on the Synology
+
+- **Purpose:** runs Prometheus, the Pushgateway, the blackbox exporter, Loki and Grafana on the owner's Synology NAS, outside the cluster it watches ([ADR-0034](architecture/adr/0034-metrics-stack-on-synology.md)). Compose file and configuration live in `monitoring/`; nothing is configured by hand.
+- **Why:** monitoring that runs on the watched server fails together with it; a larger Hetzner server was too expensive. Docker Compose is the native way to run containers on the NAS; Flux does not reach it.
+- **Strengths and weaknesses:** independent of the cluster, no added running cost; a home device becomes part of the platform, and deployment is a script rather than GitOps, so drift has to be checked.
+- **What goes wrong:** the NAS or the home connection goes down and all figures stop; noticed by a dead-man's switch outside both (planned in a later step).
+
+## Prometheus
+
+- **Purpose:** stores metrics as time series; it pulls ("scrapes") them every 30 seconds from the services it watches.
+- **Why:** the standard for metrics in Kubernetes; pull means a target that stops answering is noticed at once.
+- **Strengths and weaknesses:** simple single binary, powerful query language (PromQL); not meant for long-term storage at large scale, which this platform does not need (kept 400 days, at most 10 GB).
+- **What goes wrong:** a target is unreachable; visible as `up == 0` for that target.
+
+## Pushgateway
+
+- **Purpose:** holds figures that a job computes once a day (prefix `outcome_`, for example DORA values or the WuffChat test-set score) until Prometheus scrapes them.
+- **Why:** Prometheus pulls, but a daily job exits before it could be scraped; the Pushgateway bridges that ([ADR-0034](architecture/adr/0034-metrics-stack-on-synology.md)).
+- **Strengths and weaknesses:** simple; keeps the last pushed value forever, so a job that stops pushing looks current unless its push time is checked.
+- **What goes wrong:** stale figures; noticed through `push_time_seconds`, and the website shows the date of its figures.
+
+## Blackbox exporter
+
+- **Purpose:** calls the public addresses from outside, as a visitor does, and reports availability, response time and certificate expiry.
+- **Why:** measures what a visitor experiences, independent of what the cluster reports about itself.
+- **Strengths and weaknesses:** small and cheap; probes from one place only, so a problem of the home connection looks like an outage.
+- **What goes wrong:** false alarms when the NAS's internet connection is down; noticed because all probes fail at once.
+
+## Loki
+
+- **Purpose:** stores logs and makes them searchable in Grafana; deletes them after 14 days ([ADR-0021](architecture/adr/0021-log-retention-14-days.md)).
+- **Why:** indexes only labels, not the full text, so it needs far less memory and disk than a full-text search engine; same query style as Prometheus.
+- **Strengths and weaknesses:** light for a small platform; searching large time ranges by text is slow.
+- **What goes wrong:** the compactor does not delete old logs; checked by the configured retention, which a test guards.
+
+## Grafana
+
+- **Purpose:** shows metrics and logs as dashboards and sends alerts.
+- **Why:** the common user interface for Prometheus and Loki; data sources and dashboards are provisioned from files in `monitoring/grafana/`, so the repository stays the source of truth.
+- **Strengths and weaknesses:** rich and widely known; dashboard JSON is verbose to review.
+- **What goes wrong:** a dashboard is changed in the UI and lost on restart; prevented by read-only provisioning.
