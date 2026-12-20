@@ -18,6 +18,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 - Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
 - Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
 - Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract).
+- Applications push their figures from their own workflows (ADR-0034). A workflow joins the tailnet as an ephemeral node under `tag:metrics`, which reaches only ports 9090 and 9091 on the NAS. Set-up per repository: in Tailscale, a trust credential (OpenID Connect, issuer `https://token.actions.githubusercontent.com`, subject of the repository's `main` branch, scope *Auth keys: write*, tag `tag:metrics` only); its client ID in the repository variable `TAILSCALE_METRICS_CLIENT_ID`, the NAS's tailnet address in `NAS_TAILNET_ADDRESS`. fruehlux's own figures come from the workflow *Outcome figures*.
 
 ## Deploy on the NAS
 

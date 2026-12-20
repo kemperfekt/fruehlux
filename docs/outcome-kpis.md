@@ -9,7 +9,7 @@ Each value is also placed in the performance levels of the DORA research (levels
 | KPI | Definition | Source |
 | --- | --- | --- |
 | Deployment frequency | Merged deployment pull requests per day; since start and 30-day average | GitHub API |
-| Lead time for changes | Image published to deployment merged; last deployment compared with the average, fastest | GitHub API |
+| Lead time for changes | Change merged on the application's main branch to deployment pull request merged (`tools/outcome_lead_time.py`, workflow *Outcome figures*); levels from the DORA 2024 report; last deployment compared with the average, fastest | GitHub API |
 | Change failure rate | Share of deployments followed within one hour by a failed availability probe or a revert | Blackbox probes, GitHub API |
 | Time to restore | Duration from the first failed probe to the first successful one | Blackbox probes |
 
