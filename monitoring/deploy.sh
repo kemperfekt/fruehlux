@@ -129,7 +129,12 @@ ensure_pushover() { # asks once for the Pushover keys that deliver alerts
       read -r -s -p "$name (from 1Password, entry Pushover): " value
       echo
     fi
-    [[ "$value" =~ ^[A-Za-z0-9]{30}$ ]] || fail "$name must be 30 letters or digits"
+    # Pasting can add bracketed-paste markers, spaces or a line break.
+    value="${value//$'\e[200~'/}"
+    value="${value//$'\e[201~'/}"
+    value="$(printf '%s' "$value" | tr -d '[:space:][:cntrl:]')"
+    [[ "$value" =~ ^[A-Za-z0-9]{30}$ ]] ||
+      fail "$name must be 30 letters or digits, got ${#value} characters"
     sed -i "/^$name=/d" "$DIR/.env"
     printf '%s=%s\n' "$name" "$value" >>"$DIR/.env"
     log "added $name to $DIR/.env"
