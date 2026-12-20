@@ -146,3 +146,9 @@ def test_deploy_script_binds_only_to_loopback_or_tailscale() -> None:
     assert r'[[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]' in script
     # Userspace Tailscale (Synology default) has no interface: fall back to loopback.
     assert 'echo "127.0.0.1"' in script
+
+
+def test_deploy_recreates_containers():
+    """Bind mounts point into current/, which every deploy replaces."""
+    script = (ROOT / "deploy.sh").read_text()
+    assert "up -d --force-recreate" in script
