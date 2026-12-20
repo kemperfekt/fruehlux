@@ -22,4 +22,11 @@ Each value is also placed in the performance levels of the DORA research (levels
 | Utilisation | CPU and memory of the server, average and peak | node-exporter |
 | Cost | Monthly price of the server | Terraform variables |
 
-Each page shows tiles (since start, current average, best value) and one or more trends.
+## Public selection (owner, 2026-12-20)
+
+The project page shows two figures, readable without technical knowledge. fruehlux stands for reliable operation from code.
+
+- **Availability** (headline): share of successful probes of the public addresses, last 30 days, in percent. Target at least 99 %; an outage of more than 15 minutes raises an alarm.
+- **Lead time for changes:** time from change to live, last and average, with its DORA performance level as a badge.
+
+The other values above stay internal: they serve operation and alarms, not the project page. Deployment frequency, change failure rate and time to restore depend on few events and would fluctuate strongly.
