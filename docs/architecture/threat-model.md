@@ -107,6 +107,7 @@ flowchart LR
 | T20 | F16 | I, T | A compromised agent session in the container reads credentials or changes files on the NAS. | high | Agents process untrusted content (prompt injection). |
 | T21 | F16 | T | A compromised tool package runs inside the container. | medium | Supply chain of the agent tooling. |
 | T22 | F16 | D | A runaway process in the container exhausts the NAS and stops other services. | medium | The monitoring stack is planned on the same NAS. |
+| T23 | F13 | T, D | A compromised cluster sends false or excessive data to the ingest services on the NAS, or attacks them (planned flow). | medium | With push, the NAS accepts connections from the cluster. |
 
 ## 3. What are we doing about it?
 
@@ -126,7 +127,7 @@ flowchart LR
 | T12 | mitigate | Separate role trusted only for the environment `bootstrap`, which needs the owner's approval and runs on `main` only; plan and apply are separate runs. | [ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md), [`bootstrap_role.tf`](../../infra/aws-bootstrap/bootstrap_role.tf) |
 | T13 | mitigate | Stored encrypted with SOPS, delivered as an environment variable, plain value only in the environment `production`; the key has a spend limit at OpenAI. | [`apps/dogbot/secret.sops.yaml`](../../apps/dogbot/secret.sops.yaml), [`encrypt-secrets.yml`](../../.github/workflows/encrypt-secrets.yml) |
 | T14 | mitigate | Every intended change is a commit on `main` or a logged workflow run; KMS use is in CloudTrail; Flux reverts drift of the objects it manages. Known limit: commands over Tailscale SSH are not recorded centrally. | Git history, workflow logs, [ADR-0017](adr/0017-gitops-with-flux-and-sops.md) |
-| T15 | mitigate | Today only the owner's devices may reach the NAS on the tailnet, through its own tag. With the monitoring, the cluster may reach only the NAS's ingest ports, never the rest of the home network; prerequisite before the flow goes live. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** ingest rule not built yet |
+| T15 | mitigate | Today only the owner's devices may reach the NAS on the tailnet, through its own tag. With the monitoring, the cluster pushes to the NAS and may reach only its two ingest ports (metrics, logs), never the rest of the home network; nothing in the cluster listens for the NAS; prerequisite before the flow goes live. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** ingest rule not built yet |
 | T16 | mitigate | Planned: 14-day retention in Loki as on the server; the privacy statement names the NAS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T17 | mitigate | Planned: ephemeral, tagged tailnet key per run that reaches only the Pushgateway; only an allowlist of `outcome_` series is published. Decided in klarflux. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 | T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. Accepted by the owner on 2026-12-18. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
@@ -134,6 +135,7 @@ flowchart LR
 | T20 | mitigate | The earlier container was removed on 2026-12-19. Its replacement runs as a non-root user, sees only its own folders, has no access to the container runtime and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** replacement not built yet |
 | T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image with pinned versions, together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
 | T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement has memory and CPU limits and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
+| T23 | mitigate | Planned: only the two ingest ports are reachable from the cluster; the monitoring stack has memory limits and the 14-day retention, so a flood fills at most its own storage; dashboards and alerts mark gaps and outliers. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
 
 ## 4. Did we do a good job?
 
