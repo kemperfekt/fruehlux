@@ -1,0 +1,141 @@
+# Threat model
+
+- **Purpose:** Threats to fruehlux, their risk and the mitigations in place, following the threat modeling standard of Attention Matters (STRIDE). Base model: none; this is the base model for every application on the platform.
+- **Status:** Draft
+- **Date:** 2026-12-19 (last change)
+
+Headings and table columns follow the standard; do not change them.
+
+## 1. What are we working on?
+
+fruehlux is one Hetzner Cloud server with k3s that runs the owner's applications (WuffChat/DogBot, the landing pages from kemperfekt/sites, redirects). Everything is built from this repository: Terraform creates the server through a CI pipeline, Flux inside the cluster pulls the desired state from `main`, and the owner manages the server only over Tailscale ([architecture overview](../architecture.md), [platform contract](../platform-contract.md)). The owner's Synology NAS is part of the model: a Claude Code container for remote work and monitoring on it are planned ([ADR-0034](adr/0034-metrics-stack-on-synology.md), proposed); planned flows are marked *planned*.
+
+Data that needs protection:
+
+- **Credentials:** the platform's age key (decrypts every secret in the cluster), the OpenAI API key, the Hetzner read-write token, the Tailscale OAuth clients, the private key of the GitHub App `fruehlux-bot`.
+- **Personal data:** access logs with client IP addresses (kept at most 14 days, [ADR-0021](adr/0021-log-retention-14-days.md)); what an application stores is covered by its own threat model.
+- **Integrity of `main`:** whoever changes `main` changes the cluster ([ADR-0017](adr/0017-gitops-with-flux-and-sops.md)).
+
+The Terraform state holds no usable secrets ([ADR-0015](adr/0015-k3s-server-provisioning-and-access.md)) and is protected for integrity, not confidentiality.
+
+```mermaid
+flowchart LR
+  visitor([Visitor]) -->|F1 HTTPS| traefik
+  owner([Owner device]) -->|F4 Tailscale SSH, kubectl| server
+  dev([Development session]) -->|F10 branch, pull request| repo
+  subgraph github [Trust boundary: GitHub]
+    repo[(fruehlux repository, main)]
+    apprepos[(Application repositories)] -->|F11 image| ghcr[(GHCR)]
+    subgraph prod [Trust boundary: environments production and bootstrap]
+      apply[Apply and secret jobs]
+    end
+    bots[Update workflows, bot app] -->|F7 pull request, auto-merge| repo
+    repo --> apply
+  end
+  subgraph cloud [Trust boundary: AWS, Hetzner, Tailscale APIs]
+    aws[(S3 state, KMS, IAM)]
+    hcloud[Hetzner API]
+    ts[Tailscale API]
+  end
+  apply -->|F8 OIDC, tokens| aws
+  apply -->|F8| hcloud
+  apply -->|F8| ts
+  apply -->|F12 owner approval| aws
+  subgraph tailnet [Trust boundary: tailnet]
+    subgraph server [Trust boundary: Hetzner server, k3s cluster]
+      traefik[Traefik] -->|F2| apps[Applications]
+      flux[Flux]
+    end
+    nas[(Synology NAS, planned)]
+  end
+  apply -->|F9 Tailscale SSH as root| server
+  flux -->|F5 pull, public| repo
+  server -->|F6 image pull| ghcr
+  apps -->|F3 HTTPS| openai[OpenAI API]
+  nas -.->|F13 scrape, logs, planned| server
+  klarflux[klarflux run] -.->|F14 push figures, planned| nas
+  owner -->|F15 SSH| nas
+  subgraph home [Trust boundary: NAS in the home network]
+    agent[Claude Code container, planned]
+  end
+  nas --- agent
+  agent -.->|F16 HTTPS, planned| repo
+```
+
+| ID | Element | Type | Trust boundary |
+| --- | --- | --- | --- |
+| F1 | Visitor → Traefik (ports 80 and 443) | Data flow | Internet → cluster |
+| F2 | Traefik → application pods | Data flow | Ingress → application namespace |
+| F3 | Application → external API (OpenAI) | Data flow | Cluster → internet |
+| F4 | Owner device → server (Tailscale SSH, Kubernetes API) | Data flow | Tailnet → server |
+| F5 | Flux → fruehlux repository | Data flow | Cluster → GitHub |
+| F6 | Cluster → GitHub Container Registry | Data flow | Cluster → GitHub |
+| F7 | Update workflows and bot app → pull requests with auto-merge | Data flow | GitHub Actions → `main` |
+| F8 | Apply and secret jobs → AWS, Hetzner, Tailscale | Data flow | GitHub environment `production` → cloud APIs |
+| F9 | Apply job → server as root (installs the age key, [ADR-0028](adr/0028-platform-sops-key-installed-by-pipeline.md)) | Data flow | GitHub Actions → tailnet → server |
+| F10 | Development sessions and contributors → branches and pull requests | Data flow | Development → repository |
+| F11 | Application repositories → images on GHCR | Data flow | Other repository → platform supply chain |
+| F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
+| F13 | NAS ↔ cluster: metrics scrape, log shipping (planned) | Data flow | Home network → tailnet → server |
+| F14 | klarflux run → Pushgateway on the NAS (planned) | Data flow | GitHub Actions → tailnet → home network |
+| F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
+| F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
+
+## 2. What can go wrong?
+
+| ID | Element | STRIDE | Threat | Risk | Reason |
+| --- | --- | --- | --- | --- | --- |
+| T1 | F1 | T, I | Traffic is read or changed on the way, or downgraded to HTTP. | low | TLS everywhere, certificates managed in the cluster. |
+| T2 | F1 | D | Request floods make all sites and the chat unavailable. | medium | One server without high availability ([ADR-0008](adr/0008-mvp-scope-and-public-visibility.md)); no rate limit at the ingress yet. |
+| T3 | F1, F2 | E | A flaw in an exposed application gives an attacker code execution, which they use against other workloads or the host. | medium | Ports 80 and 443 are open to the internet; DogBot is public ([ADR-0027](adr/0027-release-wuffchat-without-login.md)). |
+| T4 | F1, F3 | D | Abuse of a public application spends money at an external API. | medium | Covered in the application's model (WuffChat); the platform's share is passing the real client address. |
+| T5 | F1 | I | Access logs with IP addresses are kept longer than promised or leave the server. | medium | Personal data; the privacy statements promise 14 days. |
+| T6 | F4 | S, E | Someone gets into the owner's tailnet or Tailscale account and becomes root on the server. | medium | Root on the server reveals every secret of the cluster ([ADR-0017](adr/0017-gitops-with-flux-and-sops.md)); likelihood low, no management port is open to the internet. |
+| T7 | F5, F10 | T, E | A harmful change reaches `main` and Flux or the apply job carries it into the cluster. | high | Whoever changes `main` controls the cluster; development sessions write code at high speed. |
+| T8 | F6, F11 | T | A compromised application repository or image is deployed automatically within 15 minutes. | medium | Image updates merge on green checks ([ADR-0017](adr/0017-gitops-with-flux-and-sops.md)). |
+| T9 | F8, F10 | S, E | A branch or another repository obtains write credentials for AWS, Hetzner or Tailscale. | high | These credentials can change or destroy all infrastructure. |
+| T10 | F8, F9 | I | The private age key leaks and every encrypted secret in the repository can be read. | high | One key for the whole platform ([ADR-0028](adr/0028-platform-sops-key-installed-by-pipeline.md)). |
+| T11 | F7 | S, E | The bot app's key is misused to open and merge pull requests. | medium | The key can write to this repository and its pull requests merge on green checks. |
+| T12 | F12 | E | CI changes its own permissions in AWS. | medium | The bootstrap role holds IAM rights. |
+| T13 | F3 | I | The OpenAI API key is read from the cluster or from Git. | medium | Paid key; leakage costs money. |
+| T14 | F4, F8 | R | A change to the cluster or the cloud cannot be traced to a person or a run. | low | Manual changes over the tailnet are technically possible. |
+| T15 | F13 | E | A compromised cluster uses the NAS's tailnet node to reach the owner's home network (planned flow). | high | The NAS is a home device with private data. |
+| T16 | F13 | I | Access logs on the NAS are kept longer than 14 days or are readable by others (planned flow). | medium | Personal data leaves the Hetzner server. |
+| T17 | F14 | S, T | False figures are pushed to the Pushgateway, or the run's tailnet key is misused (planned flow). | low | Figures are published daily on the website. |
+| T18 | F4 | D | The owner loses access to the server (Tailscale account lost, device does not join). | low | No open management port; emergency access exists. |
+| T19 | F15 | S | Someone gains a shell on the NAS through its SSH access. | high | A shell on the NAS reaches the owner's private data and, once monitoring runs, the tailnet. |
+| T20 | F16 | I, T | A compromised agent session in the container reads credentials or changes files on the NAS. | high | Agents process untrusted content (prompt injection). |
+| T21 | F16 | T | A compromised tool package runs inside the container. | medium | Supply chain of the agent tooling. |
+| T22 | F16 | D | A runaway process in the container exhausts the NAS and stops other services. | medium | The monitoring stack is planned on the same NAS. |
+
+## 3. What are we doing about it?
+
+| Threat | Decision | Mitigation | Evidence |
+| --- | --- | --- | --- |
+| T1 | mitigate | Let's Encrypt certificates through cert-manager, HTTP redirected to HTTPS, HSTS for one year on every route. | [`traefik.yaml`](../../platform/controllers/traefik.yaml), [`cluster-issuers.yaml`](../../platform/config/cluster-issuers.yaml) |
+| T2 | accept | Single server by design for the MVP; a coarse rate limit per client address at the ingress is planned ([platform contract](../platform-contract.md)). An outage is noticed by the external availability check of story 8. Accepted by the owner on 2026-12-18. | [ADR-0008](adr/0008-mvp-scope-and-public-visibility.md); **gap:** no external check yet ([quality goal Q4](../quality.md)) |
+| T3 | mitigate | Own namespace per application, non-root, read-only root file system, all capabilities dropped, seccomp `RuntimeDefault`, resource limits; network policies: the landing pages make no outgoing connections, DogBot reaches only DNS and port 443. Known limit: inbound traffic is not yet restricted to the ingress, and DogBot's outgoing port 443 is not restricted by address. | [`apps/dogbot/deployment.yaml`](../../apps/dogbot/deployment.yaml), [`apps/dogbot/network-policy.yaml`](../../apps/dogbot/network-policy.yaml), [`apps/sites/network-policy.yaml`](../../apps/sites/network-policy.yaml), Checkov in CI |
+| T4 | transfer | The application protects itself with its own limits; the platform passes the real client address (`externalTrafficPolicy: Local`). | [ADR-0027](adr/0027-release-wuffchat-without-login.md), [`traefik.yaml`](../../platform/controllers/traefik.yaml) |
+| T5 | mitigate | Logs older than 14 days are deleted on the server by journald, logrotate and a systemd timer. Known limit: takes effect only on a newly created server. | [ADR-0021](adr/0021-log-retention-14-days.md), [`cloud-init.yaml.tftpl`](../../infra/hetzner/cloud-init.yaml.tftpl), check in the [cluster runbook](../runbooks/cluster.md) |
+| T6 | mitigate | Firewall allows inbound only ICMP, 80 and 443; sshd is disabled, Tailscale SSH replaces it. The owner's access requires a fresh login (`check` rule); tags limit what devices may reach. Known limit: the tailnet policy and the protection of the owner's accounts are settings outside this repository. | [`main.tf`](../../infra/hetzner/main.tf), [`cloud-init.yaml.tftpl`](../../infra/hetzner/cloud-init.yaml.tftpl), tailnet policy in the [cluster runbook](../runbooks/cluster.md) |
+| T7 | mitigate | Ruleset on `main`: pull request required, checks *Checks* and *Commit hygiene* required, no force push, no bypass. CI runs Checkov, Trivy, pinned actions, commit hygiene. Pull requests that raise a risk, add an ADR or replace stateful resources wait for the owner's merge. Development sessions hold no cloud or cluster credentials. Known limit: no approving review is required, and other pull requests merge on green checks ([ADR-0013](adr/0013-owner-as-architect-agentic-delivery.md)). | [`protect-main.json`](../../.github/rulesets/protect-main.json), [`ci.yml`](../../.github/workflows/ci.yml), [`tools/check.sh`](../../tools/check.sh) |
+| T8 | mitigate | Application repositories protect their `main` and scan their images; tags are immutable and every version is a revertable commit here; runtime hardening of T3 limits the damage. Known limit: images are not verified by signature or digest, and no admission policy rejects non-conforming workloads yet (backlog). | [`update-images.yml`](../../.github/workflows/update-images.yml), [platform contract](../platform-contract.md) |
+| T9 | mitigate | AWS through OIDC with roles pinned to this repository and environment; plans can only read; write tokens for Hetzner and Tailscale exist only in the environment `production`, which only `main` may use. Known limits: the Hetzner token is long-lived (no OIDC at Hetzner); the IAM user from before OIDC still exists with its access key deactivated and is removed in a cleanup. | [`oidc.tf`](../../infra/aws-bootstrap/oidc.tf), [`terraform.yml`](../../.github/workflows/terraform.yml), [ADR-0014](adr/0014-ci-credentials-and-apply-pipeline.md), setup checklist in the [cluster runbook](../runbooks/cluster.md) |
+| T10 | mitigate | The age key is sealed with AWS KMS; only the apply role may decrypt it, every use is in CloudTrail; it appears in no log. CI rejects files encrypted for another key. Known limit: root on the server can read the key (T6). | [ADR-0030](adr/0030-platform-sops-key-sealed-with-aws-kms.md), [`kms.tf`](../../infra/aws-bootstrap/kms.tf), [`check_sops_recipients.py`](../../tools/check_sops_recipients.py) |
+| T11 | mitigate | The app may write only to this repository; its pull requests pass the same required checks; it cannot bypass the ruleset. | [`protect-main.json`](../../.github/rulesets/protect-main.json); T11 — open risk, tracked privately |
+| T12 | mitigate | Separate role trusted only for the environment `bootstrap`, which needs the owner's approval and runs on `main` only; plan and apply are separate runs. | [ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md), [`bootstrap_role.tf`](../../infra/aws-bootstrap/bootstrap_role.tf) |
+| T13 | mitigate | Stored encrypted with SOPS, delivered as an environment variable, plain value only in the environment `production`; the key has a spend limit at OpenAI. | [`apps/dogbot/secret.sops.yaml`](../../apps/dogbot/secret.sops.yaml), [`encrypt-secrets.yml`](../../.github/workflows/encrypt-secrets.yml) |
+| T14 | mitigate | Every intended change is a commit on `main` or a logged workflow run; KMS use is in CloudTrail; Flux reverts drift of the objects it manages. Known limit: commands over Tailscale SSH are not recorded centrally. | Git history, workflow logs, [ADR-0017](adr/0017-gitops-with-flux-and-sops.md) |
+| T15 | mitigate | Today only the owner's devices may reach the NAS on the tailnet, through its own tag. With the monitoring, the cluster may reach only the NAS's ingest ports, never the rest of the home network; prerequisite before the flow goes live. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** ingest rule not built yet |
+| T16 | mitigate | Planned: 14-day retention in Loki as on the server; the privacy statement names the NAS. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
+| T17 | mitigate | Planned: ephemeral, tagged tailnet key per run that reaches only the Pushgateway; only an allowlist of `outcome_` series is published. Decided in klarflux. | [ADR-0034](adr/0034-metrics-stack-on-synology.md); **gap:** not built yet |
+| T18 | accept | Hetzner web console and rescue system as emergency access; a new server joins with a fresh key. Accepted by the owner on 2026-12-18. | [ADR-0015](adr/0015-k3s-server-provisioning-and-access.md), [cluster runbook](../runbooks/cluster.md) |
+| T19 | mitigate | SSH on the NAS accepts key-based authentication only; remote access only over the tailnet; one administrator account, other accounts restricted and with two-factor authentication; the management interface only over HTTPS; unused packages removed (all 2026-12-19). Known limit: system updates of the NAS can reset the SSH settings, so they are checked again after each update. | Tested on 2026-12-19 (spike [#128](https://github.com/kemperfekt/fruehlux/issues/128)) |
+| T20 | mitigate | The earlier container was removed on 2026-12-19. Its replacement runs as a non-root user, sees only its own folders, has no access to the container runtime and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** replacement not built yet |
+| T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image with pinned versions, together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
+| T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement has memory and CPU limits and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
+
+## 4. Did we do a good job?
+
+- **Last review:** 2026-12-18, reason: first version of the model (kemperfekt/Attention-Matters#34).
+- **Pull requests** answer: "Does this change the threat model?"
