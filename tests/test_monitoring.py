@@ -1,0 +1,103 @@
+"""Checks for the monitoring stack on the Synology (ADR-0034, monitoring/).
+
+The stack is deployed by a script, not by Flux, so these tests are the guard
+that its configuration stays pinned, limited, hardened and private.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent / "monitoring"
+PUBLISHING = {"grafana", "loki", "pushgateway"}
+
+
+def load(path: str) -> Any:
+    return yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))
+
+
+def services() -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = load("compose.yaml")["services"]
+    return result
+
+
+def test_images_are_pinned_by_tag_and_digest() -> None:
+    for name, service in services().items():
+        image = service["image"]
+        assert "@sha256:" in image, name
+        assert ":" in image.split("@")[0], name
+
+
+def test_every_service_is_limited_and_restarts() -> None:
+    for name, service in services().items():
+        assert service.get("mem_limit"), name
+        assert service.get("cpus"), name
+        assert service.get("restart") == "unless-stopped", name
+
+
+def test_every_service_is_hardened() -> None:
+    for name, service in services().items():
+        assert service.get("read_only") is True, name
+        assert service.get("cap_drop") == ["ALL"], name
+        assert "no-new-privileges:true" in service.get("security_opt", []), name
+        assert "privileged" not in service, name
+        assert "network_mode" not in service, name
+
+
+def test_no_service_mounts_the_docker_socket() -> None:
+    for name, service in services().items():
+        for volume in service.get("volumes", []):
+            assert "docker.sock" not in volume, name
+
+
+def test_only_ingest_and_grafana_publish_ports_on_the_bind_address() -> None:
+    publishing = {name for name, s in services().items() if s.get("ports")}
+    assert publishing == PUBLISHING
+    for name in publishing:
+        for port in services()[name]["ports"]:
+            assert port.startswith("${BIND_ADDRESS:-127.0.0.1}:"), name
+
+
+def test_grafana_requires_a_password_and_has_no_anonymous_access() -> None:
+    env = services()["grafana"]["environment"]
+    assert env["GF_SECURITY_ADMIN_PASSWORD"].startswith("${GRAFANA_ADMIN_PASSWORD:?")
+    assert env["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
+    assert env["GF_USERS_ALLOW_SIGN_UP"] == "false"
+    assert env["GF_ANALYTICS_REPORTING_ENABLED"] == "false"
+
+
+def test_loki_deletes_logs_after_14_days() -> None:
+    config = load("loki/loki.yaml")
+    assert config["limits_config"]["retention_period"] == "336h"
+    assert config["compactor"]["retention_enabled"] is True
+
+
+def test_prometheus_scrapes_pushgateway_with_honored_labels() -> None:
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
+    assert jobs["pushgateway"]["honor_labels"] is True
+    assert {"prometheus", "pushgateway", "blackbox-https", "cluster"} <= set(jobs)
+
+
+def test_probed_addresses_are_public_https() -> None:
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
+    targets = jobs["blackbox-https"]["static_configs"][0]["targets"]
+    assert targets
+    assert all(t.startswith("https://") for t in targets)
+
+
+def test_dashboards_are_valid_and_read_only() -> None:
+    dashboards = list((ROOT / "grafana" / "dashboards").glob("*.json"))
+    assert dashboards
+    for path in dashboards:
+        dashboard = json.loads(path.read_text(encoding="utf-8"))
+        assert dashboard["uid"], path.name
+        assert dashboard["editable"] is False, path.name
+
+
+def test_example_env_has_no_password() -> None:
+    lines = (ROOT / "example.env").read_text(encoding="utf-8").splitlines()
+    assert "GRAFANA_ADMIN_PASSWORD=" in lines
