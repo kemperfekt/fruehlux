@@ -1,12 +1,12 @@
 ---
 title: "ADR-0032: Remove the platform login"
 date: 2026-12-18
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0032 – Remove the platform login
 
-**Status:** Proposed
+**Status:** Accepted (merged by the owner on 2026-12-18)
 **Date:** 2026-12-18
 **Author:** kemperfekt
 

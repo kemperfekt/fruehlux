@@ -1,12 +1,12 @@
 ---
 title: "ADR-0022: The blog moves to kemperfekt/sites as the journal on attentionmatters.dev"
 date: 2026-12-10
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0022 – The blog moves to kemperfekt/sites as the journal on attentionmatters.dev
 
-**Status:** Proposed
+**Status:** Accepted (merged by the owner on 2026-12-10)
 **Date:** 2026-12-10
 **Author:** kemperfekt
 

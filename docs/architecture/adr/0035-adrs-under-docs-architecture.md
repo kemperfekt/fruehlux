@@ -1,12 +1,12 @@
 ---
 title: "ADR-0035: Keep ADRs under docs/architecture/adr"
 date: 2026-12-18
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0035 – Keep ADRs under docs/architecture/adr
 
-**Status:** Proposed  
+**Status:** Accepted (merged by the owner on 2026-12-18)  
 **Date:** 2026-12-18  
 **Author:** kemperfekt
 

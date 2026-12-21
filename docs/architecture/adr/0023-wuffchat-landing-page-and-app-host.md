@@ -1,12 +1,12 @@
 ---
 title: "ADR-0023: wuffchat.de becomes a project page, the chat moves to app.wuffchat.de"
 date: 2026-12-10
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0023 – wuffchat.de becomes a project page, the chat moves to app.wuffchat.de
 
-**Status:** Proposed
+**Status:** Accepted (merged by the owner on 2026-12-10)
 **Date:** 2026-12-10
 **Author:** kemperfekt
 

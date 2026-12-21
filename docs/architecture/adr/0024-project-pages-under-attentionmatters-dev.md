@@ -1,12 +1,12 @@
 ---
 title: "ADR-0024: Project pages live under attentionmatters.dev, project domains redirect"
 date: 2026-12-11
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0024 – Project pages live under attentionmatters.dev, project domains redirect
 
-**Status:** Proposed
+**Status:** Accepted (merged by the owner on 2026-12-11)
 **Date:** 2026-12-11
 **Author:** kemperfekt
 
