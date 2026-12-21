@@ -23,7 +23,7 @@ fruehlux uses the shared building blocks of the software factory. Since 2026-12-
 | File-size check (300 lines) | `tools/check_file_size.py`, `tests/test_file_size.py`, `tools/check.sh` | Klarflux D1, ADR-0016 | adapted | Klarflux states the limit as a warning sign; here a check enforces it, with exceptions listed in the script. |
 | Dependency updates | `.github/dependabot.yml`, `.github/workflows/dependabot-auto-merge.yml` | Klarflux, ADR-0016 | adapted | Ecosystems are project-specific: GitHub Actions, Terraform, devcontainer, Python test tools. Grouped weekly per ecosystem; patch and minor updates merge automatically on green checks, except Terraform, whose merge must start the apply on `main`. |
 | Actions pinned to commit SHAs, minimal workflow permissions | `.github/workflows/*.yml`, `tools/check_action_pins.py`, `tests/test_action_pins.py`, `tools/check.sh` | ADR-0016 | – | New baseline item; `tools/check_action_pins.py` enforces the pins in CI. Checkouts do not persist credentials. |
-| Branch protection ruleset | `.github/rulesets/protect-main.json`, `.github/rulesets/README.md` | Klarflux | adapted | Required checks use the fruehlux CI job names *Checks* and *Commit hygiene*; Klarflux keeps its ruleset only in the GitHub settings. |
+| Branch protection ruleset | `.github/rulesets/protect-main.json` | Klarflux | adapted | Required checks use the fruehlux CI job names *Checks* and *Commit hygiene*; Klarflux keeps its ruleset only in the GitHub settings. |
 
 ## Other users
 

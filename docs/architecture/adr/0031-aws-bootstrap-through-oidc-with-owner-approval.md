@@ -1,12 +1,12 @@
 ---
 title: "ADR-0031: Run the AWS bootstrap through an OIDC role with the owner's approval"
 date: 2026-12-12
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0031 – Run the AWS bootstrap through an OIDC role with the owner's approval
 
-**Status:** Proposed
+**Status:** Accepted (merged by the owner on 2026-12-12)
 **Date:** 2026-12-12
 **Author:** kemperfekt
 
