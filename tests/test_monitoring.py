@@ -219,3 +219,15 @@ def test_heartbeat_pings_the_dead_mans_switch() -> None:
     rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
     rule = next(r for g in rules["groups"] for r in g["rules"] if r["uid"] == "heartbeat")
     assert rule["labels"] == {"heartbeat": "true"}
+
+
+def test_ai_notice_is_probed_and_alerts_when_missing() -> None:
+    # dogbot docs/quality.md Q8: the probe looks for the phrase the chat page states.
+    modules = load("blackbox/blackbox.yml")["modules"]
+    assert modules["ai_notice"]["http"]["fail_if_body_not_matches_regexp"] == ["Balu ist eine KI"]
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
+    assert jobs["blackbox-ai-notice"]["params"]["module"] == ["ai_notice"]
+    rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
+    rule = {r["uid"]: r for g in rules["groups"] for r in g["rules"]}
+    assert rule["ai-notice-missing"]["noDataState"] == "Alerting"
+    assert {"wuffchat-quality", "wuffchat-eval-stale"} <= set(rule)

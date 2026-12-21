@@ -8,7 +8,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | `deploy.sh` | Deployment on the NAS: download, `.env` on first run, start, health check |
 | `example.env` | Template for the git-ignored `.env` on the NAS |
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
-| `blackbox/blackbox.yml` | Probe modules for the public addresses |
+| `blackbox/blackbox.yml` | Probe modules for the public addresses and WuffChat's AI notice |
 | `loki/loki.yaml` | Log storage, deleted after 14 days (ADR-0021) |
 | `grafana/provisioning/`, `grafana/dashboards/` | Data sources, dashboards, alert rules and their delivery to Pushover |
 
@@ -48,6 +48,9 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 | Server memory low | less than 10 % memory is available for 10 minutes |
 | Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
+| WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe four times an hour, EU AI Act Art. 50) |
+| WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
+| WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
 
 An outage of the NAS itself silences every rule. The dead man's switch covers that (ADR-0034): the rule *Heartbeat* fires as long as Prometheus and Grafana work and pings a check on healthchecks.io every five minutes; if the pings stop for ten minutes, healthchecks.io alerts through Pushover.
 
