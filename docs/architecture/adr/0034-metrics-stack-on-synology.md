@@ -1,12 +1,12 @@
 ---
 title: "ADR-0034: Run the metrics stack on the owner's Synology, outside the cluster"
 date: 2026-12-18
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0034 – Run the metrics stack on the owner's Synology, outside the cluster
 
-**Status:** Proposed  
+**Status:** Accepted (by the owner on 2026-12-21)  
 **Date:** 2026-12-18  
 **Author:** kemperfekt
 
