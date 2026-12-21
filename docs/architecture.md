@@ -132,8 +132,8 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 - **Purpose:** runs Prometheus, the Pushgateway, the blackbox exporter, Loki and Grafana on the owner's Synology NAS, outside the cluster it watches ([ADR-0034](architecture/adr/0034-metrics-stack-on-synology.md)). Compose file and configuration live in `monitoring/`; nothing is configured by hand.
 - **Why:** monitoring that runs on the watched server fails together with it; a larger Hetzner server was too expensive. Docker Compose is the native way to run containers on the NAS; Flux does not reach it.
-- **Strengths and weaknesses:** independent of the cluster, no added running cost; a home device becomes part of the platform, and deployment is a script rather than GitOps, so drift has to be checked.
-- **What goes wrong:** the NAS or the home connection goes down and all figures stop; noticed by a dead-man's switch outside both (planned in a later step).
+- **Strengths and weaknesses:** independent of the cluster, no added running cost; a home device becomes part of the platform, and deployment is a script rather than GitOps: the NAS runs it itself every day at 09:00 and deploys only a new version of `monitoring/` from `main` ([ADR-0036](architecture/adr/0036-monitoring-deploys-itself-on-the-nas.md)).
+- **What goes wrong:** the NAS or the home connection goes down and all figures stop; noticed by a dead-man's switch outside both (healthchecks.io). A deploy whose services do not answer rolls back to the previous version and alerts; a daily run that stops reporting alerts after 26 hours.
 
 ## Prometheus
 

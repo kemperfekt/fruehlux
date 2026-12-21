@@ -180,6 +180,64 @@ groups:
             type: gt
             params:
             - 3
+  - uid: monitoring-deploy-failed
+    title: Monitoring deploy failed
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The daily deployment on the NAS rolled back; the failed version is in failed/ (ADR-0036).
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 1 - fruehlux_monitoring_deploy_success{job="monitoring_deploy"}
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: monitoring-deploy-missing
+    title: Monitoring deploy not running
+    condition: B
+    for: 1h
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The daily deployment on the NAS has not reported for more than 26 hours (ADR-0036).
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (time() - fruehlux_monitoring_deploy_timestamp_seconds{job="monitoring_deploy"}) / 3600
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 26
   - uid: heartbeat
     title: Heartbeat
     condition: B
