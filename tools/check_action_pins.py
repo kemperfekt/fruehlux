@@ -13,7 +13,9 @@ import re
 import sys
 from pathlib import Path
 
-USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(?P<ref>[^\s#]+)\s*(?:#\s*(?P<comment>\S.*))?$")
+USES = re.compile(
+    r"^\s*(?:-\s*)?uses:\s*(?P<ref>[^\s#]+)\s*(?:#\s*(?P<comment>\S.*))?$"
+)
 PINNED = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 
 
@@ -43,7 +45,9 @@ def main(argv: list[str]) -> int:
             failed = True
     if failed:
         return 1
-    print(f"All third-party actions in {len(files)} workflow(s) are pinned to commit SHAs.")
+    print(
+        f"All third-party actions in {len(files)} workflow(s) are pinned to commit SHAs."
+    )
     return 0
 
 

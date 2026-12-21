@@ -33,7 +33,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | GitHub login in front of unreleased applications ([ADR-0019](docs/architecture/adr/0019-platform-login-with-github.md)) | Removed, unused since WuffChat went public ([ADR-0032](docs/architecture/adr/0032-remove-the-platform-login.md)) |
 | Logs kept for at most 14 days ([ADR-0021](docs/architecture/adr/0021-log-retention-14-days.md)) | Accepted; applies from the next server creation (before 2026-12-23) |
 | Landing pages from kemperfekt/sites ([ADR-0020](docs/architecture/adr/0020-landing-pages-from-one-repository.md), [ADR-0022](docs/architecture/adr/0022-journal-on-attentionmatters-dev.md), [ADR-0023](docs/architecture/adr/0023-wuffchat-landing-page-and-app-host.md), [ADR-0024](docs/architecture/adr/0024-project-pages-under-attentionmatters-dev.md), #63) | attentionmatters.dev served with the project pages under its own paths; fruehlux.de, klarflux.de, halokline.de and wuffchat.de redirect there (ADR-0024 proposed) |
-| Observability: metrics stack on the Synology ([ADR-0034](docs/architecture/adr/0034-metrics-stack-on-synology.md)) | In progress (story 8): stack as code in `monitoring/`, cluster agents in `platform/monitoring/`; not yet running on the NAS |
+| Observability: metrics stack on the Synology ([ADR-0034](docs/architecture/adr/0034-metrics-stack-on-synology.md)) | In progress (story 8): stack as code in `monitoring/`, cluster agents in `platform/monitoring/`; running on the NAS since 2026-12-20, deploys itself daily ([ADR-0036](docs/architecture/adr/0036-monitoring-deploys-itself-on-the-nas.md)) |
 
 ## Project history
 

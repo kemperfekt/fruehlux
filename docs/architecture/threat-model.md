@@ -53,8 +53,9 @@ flowchart LR
   server -->|F6 image pull| ghcr
   apps -->|F3 HTTPS| openai[OpenAI API]
   server -->|F13 metrics and logs push| nas
-  appci[CI runs: fruehlux, dogbot, sites; klarflux planned] -->|F14 tag:metrics, push and read figures| nas
+  appci[CI runs: fruehlux, dogbot, klarflux, sites] -->|F14 tag:metrics, push and read figures| nas
   owner -->|F15 SSH| nas
+  nas -->|F17 daily pull of monitoring/, public| repo
   subgraph home [Trust boundary: NAS in the home network]
     agent[Claude Code container, planned]
   end
@@ -77,9 +78,10 @@ flowchart LR
 | F11 | Application repositories → images on GHCR | Data flow | Other repository → platform supply chain |
 | F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
 | F13 | Cluster → NAS: metrics by remote write, logs by Loki push (ADR-0034, live since 2026-12-20) | Data flow | Server → tailnet → home network |
-| F14 | CI runs of the applications → NAS under `tag:metrics` (ADR-0034, live since 2026-12-20): fruehlux and dogbot push `outcome_` figures to the Pushgateway (klarflux planned); the sites workflow reads an allowlist of figures from Prometheus and publishes them as a pull request | Data flow | GitHub Actions → tailnet → home network |
+| F14 | CI runs of the applications → NAS under `tag:metrics` (ADR-0034, live since 2026-12-20): fruehlux, dogbot and klarflux push `outcome_` figures to the Pushgateway; the sites workflow reads an allowlist of figures from Prometheus and publishes them as a pull request | Data flow | GitHub Actions → tailnet → home network |
 | F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
 | F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
+| F17 | NAS → GitHub: a scheduled task fetches the latest version of `monitoring/` from `main` every day and deploys it as root (ADR-0036) | Data flow | Internet → NAS |
 
 ## 2. What can go wrong?
 
@@ -108,6 +110,7 @@ flowchart LR
 | T21 | F16 | T | A compromised tool package runs inside the container. | medium | Supply chain of the agent tooling. |
 | T22 | F16 | D | A runaway process in the container exhausts the NAS and stops other services. | medium | The monitoring stack is planned on the same NAS. |
 | T23 | F13 | T, D | A compromised cluster sends false or excessive data to the ingest services on the NAS, or attacks them. | medium | With push, the NAS accepts connections from the cluster. |
+| T24 | F17 | T, D | A harmful change to `monitoring/` reaches `main` and runs as root on the NAS at the next daily deploy, or a broken version stops the monitoring. | medium | No human step between the merge and the NAS. |
 
 ## 3. What are we doing about it?
 
@@ -136,8 +139,9 @@ flowchart LR
 | T21 | mitigate | The earlier container was removed on 2026-12-19; the replacement is built as an image with pinned versions, together with the monitoring. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T21 — open risk, tracked privately |
 | T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement has memory and CPU limits and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
 | T23 | mitigate | Only the two ingest ports are reachable from the cluster (see T15). Every container on the NAS has a memory limit, a read-only file system, no capabilities, no privilege escalation and no access to the container runtime; Prometheus storage is capped in size, so a flood fills at most its own storage. The NAS kernel does not support hard CPU limits; containers have CPU weights instead. Known limit: dashboards and alerts that mark gaps and outliers are not built yet. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), [`monitoring/compose.yaml`](../../monitoring/compose.yaml) |
+| T24 | mitigate | Changes reach `main` only through a pull request with the required checks; the script fetches the exact commit from GitHub over HTTPS and never asks for input. Images are pinned by digest. If a service does not answer after the start, the previous version is restored and an alert fires; a run that stops reporting alerts after 26 hours. Known limit: pull requests with green checks merge without the owner's review, including Dependabot's image updates (see T7). | [ADR-0036](adr/0036-monitoring-deploys-itself-on-the-nas.md), [`monitoring/deploy.sh`](../../monitoring/deploy.sh), [`protect-main.json`](../../.github/rulesets/protect-main.json) |
 
 ## 4. Did we do a good job?
 
-- **Last review:** 2026-12-21, reason: figures of the applications under `tag:metrics` (F14, T17). First version 2026-12-18 (kemperfekt/Attention-Matters#34).
+- **Last review:** 2026-12-21, reason: the NAS deploys the monitoring stack itself (F17, T24, ADR-0036); before that, figures of the applications under `tag:metrics` (F14, T17). First version 2026-12-18 (kemperfekt/Attention-Matters#34).
 - **Pull requests** answer: "Does this change the threat model?"

@@ -5,7 +5,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | Path | Content |
 | --- | --- |
 | `compose.yaml` | Services, pinned images, limits, hardening |
-| `deploy.sh` | Deployment on the NAS: download, `.env` on first run, start, health check |
+| `deploy.sh` | Deployment on the NAS: download, `.env` on first run, start, health check; `--unattended` for the daily task with rollback (ADR-0036) |
 | `example.env` | Template for the git-ignored `.env` on the NAS |
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
 | `blackbox/blackbox.yml` | Probe modules for the public addresses and WuffChat's AI notice |
@@ -34,7 +34,26 @@ Every later deployment uses the copy on the NAS:
 sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
 ```
 
-The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key, app token and healthchecks.io ping URL from 1Password, asked once each), starts the stack and checks Prometheus, Pushgateway, Grafana and Loki. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit and time, so drift against `main` is visible. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key, app token and healthchecks.io ping URL from 1Password, asked once each), starts the stack and checks Prometheus, Pushgateway, Grafana and Loki. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit of the latest change to `monitoring/` and the time. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
+
+### Daily deployment (ADR-0036)
+
+A scheduled task in DSM runs the copy on the NAS every day at 09:00 (noisy jobs on the NAS run only between 09:00 and 22:00; Hyper Backup starts at 10:00):
+
+```
+bash /volume1/docker/fruehlux-monitoring/current/deploy.sh --unattended
+```
+
+It deploys only if the latest commit that changed `monitoring/` on `main` differs from `DEPLOYED`, and it never asks: without `.env` or a secret in it, it stops before any change. If a service does not answer after the start, it moves the new version to `failed/`, restores `previous/` and starts that again. Every run pushes `fruehlux_monitoring_deploy_success` and `fruehlux_monitoring_deploy_timestamp_seconds` to the Pushgateway (job `monitoring_deploy`). A change merged after 09:00 arrives the next day; an urgent one is deployed by hand as above.
+
+Set up once, as the administrator in DSM:
+
+- Control Panel
+- Task Scheduler
+- Create, Scheduled Task, User-defined script
+- General: task name `fruehlux monitoring deploy`, user `root`
+- Schedule: daily, first run 09:00
+- Task Settings: the command above; notification by e-mail only on abnormal termination, if wanted
 
 ## Alerts
 
@@ -48,6 +67,8 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | Server memory low | less than 10 % memory is available for 10 minutes |
 | Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
+| Monitoring deploy failed | the daily deployment rolled back because a service did not answer |
+| Monitoring deploy not running | the daily deployment has not reported for more than 26 hours |
 | WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
@@ -67,4 +88,4 @@ Grafana then answers on http://127.0.0.1:3000. `docker compose down -v` removes 
 
 ## Status
 
-Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover, the dead man's switch runs on healthchecks.io. Next: business figures for the websites; each application pushes its own figures under `tag:metrics`, and a daily workflow in sites publishes them (ADR-0034).
+Story 8: the stack runs on the NAS since 2026-12-20 and receives the cluster's metrics and logs; the tailnet policy lets the server reach the NAS on ports 9090 and 3100 only. Alert rules deliver to Pushover, the dead man's switch runs on healthchecks.io. Since ADR-0036 the NAS deploys new versions itself every day at 09:00. fruehlux, WuffChat and klarflux push their business figures under `tag:metrics`, and a daily workflow in sites publishes them (ADR-0034).

@@ -10,6 +10,13 @@
 # is recorded in $MONITORING_DIR/DEPLOYED.
 # The privacy statement names the NAS as storage of access logs (2026-12-20),
 # so Loki starts with the rest; --with-loki is still accepted and changes nothing.
+#
+# --unattended (ADR-0036): for the daily scheduled task in DSM. Deploys only if
+# the latest change to monitoring/ on main differs from DEPLOYED, never asks
+# (a missing secret stops it before any change), and if a service does not
+# answer it restores previous/. Every unattended run records its result in the
+# Pushgateway (job monitoring_deploy) for the alerts "Monitoring deploy failed"
+# and "Monitoring deploy task not running".
 set -euo pipefail
 
 REPO="kemperfekt/fruehlux"
@@ -20,9 +27,11 @@ PATH="/usr/local/bin:/usr/bin:/bin:${PATH}"
 log() { printf '== %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
+UNATTENDED=0
 for arg in "$@"; do
   case "$arg" in
     --with-loki) ;;
+    --unattended) UNATTENDED=1 ;;
     *) fail "unknown argument: $arg" ;;
   esac
 done
@@ -52,12 +61,17 @@ fetch() { # commit -> extracts monitoring/ of that commit into $DIR/current
   rm -rf "$tmp"
 }
 
-latest_commit() {
+latest_commit() { # the latest commit on main that changed monitoring/
   if [ -n "${MONITORING_SOURCE:-}" ]; then
-    echo "local"
+    echo "${MONITORING_COMMIT:-local}"
     return
   fi
-  curl -fsSL -H "Accept: application/vnd.github.sha" "https://api.github.com/repos/$REPO/commits/main"
+  curl -fsSL "https://api.github.com/repos/$REPO/commits?sha=main&path=monitoring&per_page=1" |
+    grep -m 1 -o '"sha": *"[0-9a-f]\{40\}"' | grep -o '[0-9a-f]\{40\}'
+}
+
+deployed_commit() {
+  if [ -f "$DIR/DEPLOYED" ]; then cut -d ' ' -f 1 "$DIR/DEPLOYED"; fi
 }
 
 tailscale_address() {
@@ -99,6 +113,9 @@ write_env() {
   address="${BIND_ADDRESS:-$(bind_address)}"
   valid_address "$address" || fail "neither 127.0.0.1 nor a Tailscale address: $address"
   password="${GRAFANA_ADMIN_PASSWORD:-}"
+  if [ -z "$password" ] && [ "$UNATTENDED" = 1 ]; then
+    fail "$DIR/.env missing; run deploy.sh once by hand"
+  fi
   if [ -z "$password" ]; then
     read -r -s -p "New Grafana admin password (at least 16 characters): " password
     echo
@@ -124,6 +141,9 @@ ensure_secret() { # name regex hint -> asks once, keeps the value in .env
   local name="$1" pattern="$2" hint="$3" value
   grep -q "^$name=." "$DIR/.env" && return
   value="${!name:-}"
+  if [ -z "$value" ] && [ "$UNATTENDED" = 1 ]; then
+    fail "$name missing in $DIR/.env; run deploy.sh once by hand"
+  fi
   if [ -z "$value" ]; then
     read -r -s -p "$name (from 1Password, entry Pushover): " value
     echo
@@ -150,34 +170,80 @@ check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
   for _ in $(seq 1 "$tries"); do
     if curl -fs -o /dev/null "$url"; then
       log "ok: $url"
-      return
+      return 0
     fi
     sleep 2
   done
-  fail "no answer from $url"
+  printf 'no answer from %s\n' "$url" >&2
+  return 1
+}
+
+start() { # starts the stack from current/
+  log "starting: ${SERVICES[*]}"
+  # Recreate every time: the bind mounts point into current/, which each deploy
+  # replaces, and compose does not notice changed config files on its own.
+  compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
+    -f "$DIR/current/compose.yaml" up -d --force-recreate "${SERVICES[@]}"
+}
+
+healthy() { # every service answers
+  local address
+  # shellcheck disable=SC1091
+  address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
+  check "http://$address:9090/-/ready" &&
+    check "http://$address:9091/-/ready" &&
+    # Grafana migrates its database on the first start; on NAS disks that
+    # takes several minutes.
+    check "http://$address:3000/api/health" 600 &&
+    check "http://$address:3100/ready"
+}
+
+record() { # success(0|1) -> result of an unattended deploy, for the alert
+  local address
+  [ "$UNATTENDED" = 1 ] || return 0
+  # shellcheck disable=SC1091
+  address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
+  printf 'fruehlux_monitoring_deploy_success %s\nfruehlux_monitoring_deploy_timestamp_seconds %s\n' \
+    "$1" "$(date +%s)" |
+    curl -fs --max-time 10 --data-binary @- "http://$address:9091/metrics/job/monitoring_deploy" ||
+    log "could not record the result in the Pushgateway"
+}
+
+rollback() {
+  [ -d "$DIR/previous" ] || fail "deploy failed and there is no previous/ to restore"
+  log "deploy failed; restoring previous/"
+  rm -rf "$DIR/failed"
+  mv "$DIR/current" "$DIR/failed"
+  mv "$DIR/previous" "$DIR/current"
+  start
+  healthy || fail "previous/ does not answer either"
+  record 0
+  fail "deploy failed and was rolled back; the failed version is in $DIR/failed"
 }
 
 mkdir -p "$DIR"
+if [ "$UNATTENDED" = 1 ]; then
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"$DIR/.lock"
+    flock -n 9 || fail "another deploy is running"
+  fi
+  [ -f "$DIR/.env" ] || fail "$DIR/.env missing; run deploy.sh once by hand"
+fi
 commit="$(latest_commit)"
-log "deploying $REPO monitoring/ at $commit"
-fetch "$commit"
+[ -n "$commit" ] || fail "could not read the latest commit of monitoring/"
+if [ "$UNATTENDED" = 1 ] && [ "$commit" = "$(deployed_commit)" ]; then
+  log "up to date at $commit"
+  record 1
+  exit 0
+fi
 if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
 ensure_alert_secrets
+log "deploying $REPO monitoring/ at $commit"
+fetch "$commit"
 
-log "starting: ${SERVICES[*]}"
-# Recreate every time: the bind mounts point into current/, which each deploy
-# replaces, and compose does not notice changed config files on its own.
-compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
-  -f "$DIR/current/compose.yaml" up -d --force-recreate "${SERVICES[@]}"
-
-# shellcheck disable=SC1091
-address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
-check "http://$address:9090/-/ready"
-check "http://$address:9091/-/ready"
-# Grafana migrates its database on the first start; on NAS disks that takes
-# several minutes.
-check "http://$address:3000/api/health" 600
-check "http://$address:3100/ready"
+start
+healthy || rollback
 
 printf '%s %s\n' "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$DIR/DEPLOYED"
+record 1
 log "done; Grafana: http://$(tailscale_address || true):3000 in the tailnet"

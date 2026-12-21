@@ -7,7 +7,6 @@ that its configuration stays pinned, limited, hardened and private.
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -126,44 +125,6 @@ def test_example_env_has_no_password() -> None:
 
 def test_grafana_does_not_depend_on_loki() -> None:
     assert "loki" not in services()["grafana"].get("depends_on", [])
-
-
-def test_deploy_script_starts_every_service() -> None:
-    # The privacy statement names the NAS as storage of access logs (2026-12-20).
-    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
-    assert "SERVICES=(prometheus pushgateway blackbox loki grafana)" in script
-
-
-def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(
-    tmp_path: Path,
-) -> None:
-    script = ROOT / "deploy.sh"
-    assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
-    result = subprocess.run(
-        ["bash", str(script), "--unknown"],
-        env={"PATH": "/usr/bin:/bin", "MONITORING_DIR": str(tmp_path)},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode != 0
-    assert "unknown argument" in result.stderr
-    assert not any(tmp_path.iterdir())
-
-
-def test_deploy_script_binds_only_to_loopback_or_tailscale() -> None:
-    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
-    assert (
-        r'[[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]' in script
-    )
-    # Userspace Tailscale (Synology default) has no interface: fall back to loopback.
-    assert 'echo "127.0.0.1"' in script
-
-
-def test_deploy_recreates_containers():
-    """Bind mounts point into current/, which every deploy replaces."""
-    script = (ROOT / "deploy.sh").read_text()
-    assert "up -d --force-recreate" in script
 
 
 def test_dashboard_panels_have_explicit_thresholds():

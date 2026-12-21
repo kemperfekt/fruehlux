@@ -30,7 +30,9 @@ def too_long(path: str, lines: int, exceptions: dict[str, str] = EXCEPTIONS) -> 
 
 
 def tracked_files() -> list[str]:
-    result = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True)
+    result = subprocess.run(
+        ["git", "ls-files"], capture_output=True, text=True, check=True
+    )
     return result.stdout.splitlines()
 
 
@@ -40,7 +42,9 @@ def main(argv: list[str]) -> int:
     for path in files:
         lines = len(Path(path).read_text(encoding="utf-8").splitlines())
         if too_long(path, lines):
-            print(f"{path}: {lines} lines (limit {LIMIT}); split it or add an exception with a reason")
+            print(
+                f"{path}: {lines} lines (limit {LIMIT}); split it or add an exception with a reason"
+            )
             failed = True
     if failed:
         return 1

@@ -22,7 +22,9 @@ import urllib.request
 from pathlib import Path
 
 TAG = re.compile(r"^main-(?P<ts>[0-9]{14})-[0-9a-f]{7}$")
-NEW_TAG_LINE = re.compile(r"^(?P<indent>[ \t]*)newTag:[ \t]*(?P<tag>\S+)[ \t]*$", re.MULTILINE)
+NEW_TAG_LINE = re.compile(
+    r"^(?P<indent>[ \t]*)newTag:[ \t]*(?P<tag>\S+)[ \t]*$", re.MULTILINE
+)
 
 
 def newest(tags: list[str]) -> str | None:
