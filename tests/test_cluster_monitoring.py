@@ -41,7 +41,9 @@ def test_charts_are_pinned_to_a_minor_version() -> None:
 
 def test_alloy_reads_no_secrets_and_no_kubelet_proxy() -> None:
     rbac = release("alloy")["spec"]["values"]["rbac"]
-    resources = {r for rule in rbac["rules"] + rbac["clusterRules"] for r in rule["resources"]}
+    resources = {
+        r for rule in rbac["rules"] + rbac["clusterRules"] for r in rule["resources"]
+    }
     assert not resources & {"secrets", "configmaps", "nodes/proxy"}
     for rule in rbac["rules"] + rbac["clusterRules"]:
         assert set(rule["verbs"]) <= {"get", "list", "watch"}
@@ -66,7 +68,9 @@ def test_alloy_is_limited_and_runs_as_non_root_read_only() -> None:
 
 def test_host_mounts_are_read_only() -> None:
     values = release("alloy")["spec"]["values"]
-    host = {v["name"] for v in values["controller"]["volumes"]["extra"] if "hostPath" in v}
+    host = {
+        v["name"] for v in values["controller"]["volumes"]["extra"] if "hostPath" in v
+    }
     for mount in values["alloy"]["mounts"]["extra"]:
         if mount["name"] in host:
             assert mount["readOnly"] is True, mount["name"]
@@ -87,7 +91,11 @@ def test_network_policies_cover_both_agents_and_alloy_accepts_nothing() -> None:
     for policy in policies.values():
         assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
     assert "ingress" not in policies["alloy"]["spec"]
-    tailnet = [r for r in policies["alloy"]["spec"]["egress"] if "to" in r and "ipBlock" in r["to"][0]]
+    tailnet = [
+        r
+        for r in policies["alloy"]["spec"]["egress"]
+        if "to" in r and "ipBlock" in r["to"][0]
+    ]
     assert len(tailnet) == 1
     assert {p["port"] for p in tailnet[0]["ports"]} == {9090, 3100}
 

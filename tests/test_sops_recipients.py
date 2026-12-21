@@ -21,7 +21,9 @@ def test_accepts_file_for_the_platform_key() -> None:
 
 
 def test_flags_file_for_an_old_key() -> None:
-    assert wrong_recipients(f"sops:\n    age:\n        - recipient: {OLD}\n", KEY) == [OLD]
+    assert wrong_recipients(f"sops:\n    age:\n        - recipient: {OLD}\n", KEY) == [
+        OLD
+    ]
 
 
 def test_flags_file_without_recipient() -> None:

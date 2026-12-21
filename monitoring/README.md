@@ -38,7 +38,7 @@ The script takes `monitoring/` from the latest commit on `main`, keeps the previ
 
 ## Alerts
 
-Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
+Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platform) and `applications.yaml` (the applications' figures and probes) every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
 
 | Rule | Fires when |
 | --- | --- |
