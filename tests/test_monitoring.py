@@ -227,6 +227,8 @@ def test_ai_notice_is_probed_and_alerts_when_missing() -> None:
     assert modules["ai_notice"]["http"]["fail_if_body_not_matches_regexp"] == ["Balu ist eine KI"]
     jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
     assert jobs["blackbox-ai-notice"]["params"]["module"] == ["ai_notice"]
+    # Below the 5-minute staleness of Prometheus, or the series has gaps.
+    assert jobs["blackbox-ai-notice"]["scrape_interval"] == "1m"
     rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
     rule = {r["uid"]: r for g in rules["groups"] for r in g["rules"]}
     assert rule["ai-notice-missing"]["noDataState"] == "Alerting"

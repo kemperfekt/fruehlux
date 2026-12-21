@@ -35,10 +35,11 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox:9115
 
-  # The AI notice on WuffChat's chat page (dogbot docs/quality.md Q8). Four
-  # times an hour is enough; the page is static.
+  # The AI notice on WuffChat's chat page (dogbot docs/quality.md Q8). Once a
+  # minute: a series without a sample for 5 minutes counts as gone in Prometheus,
+  # so a longer interval would leave gaps that look like missing data.
   - job_name: blackbox-ai-notice
-    scrape_interval: 15m
+    scrape_interval: 1m
     scrape_timeout: 15s
     metrics_path: /probe
     params:

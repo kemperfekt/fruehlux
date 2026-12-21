@@ -48,7 +48,7 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 | Server memory low | less than 10 % memory is available for 10 minutes |
 | Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
-| WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe four times an hour, EU AI Act Art. 50) |
+| WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
 
