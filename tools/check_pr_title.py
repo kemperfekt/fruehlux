@@ -10,18 +10,7 @@ import os
 import re
 import sys
 
-TYPES = (
-    "feat",
-    "fix",
-    "docs",
-    "test",
-    "refactor",
-    "chore",
-    "ci",
-    "build",
-    "perf",
-    "revert",
-)
+TYPES = ("feat", "fix", "docs", "test", "refactor", "chore", "ci", "build", "perf", "revert")
 TITLE = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([a-z0-9-]+\))?!?: \S.*$")
 
 
@@ -34,9 +23,7 @@ def main() -> int:
     if is_valid(title):
         print("Pull request title follows Conventional Commits.")
         return 0
-    print(
-        f"Pull request title must start with one of: {', '.join(TYPES)} (e.g. 'feat: ...')."
-    )
+    print(f"Pull request title must start with one of: {', '.join(TYPES)} (e.g. 'feat: ...').")
     return 1
 
 

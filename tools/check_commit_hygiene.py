@@ -23,9 +23,7 @@ CO_AUTHOR = re.compile(r"^\s*co-authored-by:(.*)$", re.IGNORECASE | re.MULTILINE
 ALLOWED_CO_AUTHORS = ("dependabot[bot]", "github-actions[bot]")
 
 FORBIDDEN_MESSAGE_PATTERNS: dict[str, re.Pattern[str]] = {
-    "generated-with footer": re.compile(
-        r"^\W*generated with\b", re.IGNORECASE | re.MULTILINE
-    ),
+    "generated-with footer": re.compile(r"^\W*generated with\b", re.IGNORECASE | re.MULTILINE),
     "session link": re.compile(r"claude\.ai/code|claude-session:", re.IGNORECASE),
 }
 
@@ -48,9 +46,7 @@ class Commit:
 def message_violations(message: str) -> list[str]:
     """Return the names of all message rules the text violates."""
     found = [
-        name
-        for name, pattern in FORBIDDEN_MESSAGE_PATTERNS.items()
-        if pattern.search(message)
+        name for name, pattern in FORBIDDEN_MESSAGE_PATTERNS.items() if pattern.search(message)
     ]
     for co_author in CO_AUTHOR.findall(message):
         if not co_author.strip().startswith(ALLOWED_CO_AUTHORS):

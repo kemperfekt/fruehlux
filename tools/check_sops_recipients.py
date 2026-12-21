@@ -20,9 +20,7 @@ RECIPIENT = re.compile(r"(?:^|\s)(?:age|recipient):\s*(age1[0-9a-z]+)", re.MULTI
 def platform_recipient(config: str) -> str:
     found = RECIPIENT.findall(config)
     if len(set(found)) != 1:
-        raise ValueError(
-            f".sops.yaml must name exactly one age recipient, found {sorted(set(found))}"
-        )
+        raise ValueError(f".sops.yaml must name exactly one age recipient, found {sorted(set(found))}")
     return found[0]
 
 
@@ -42,9 +40,7 @@ def main(argv: list[str]) -> int:
     for path in files:
         wrong = wrong_recipients(path.read_text(encoding="utf-8"), expected)
         if wrong:
-            print(
-                f"::error file={path}::encrypted for {', '.join(wrong)}, not for the platform key {expected}"
-            )
+            print(f"::error file={path}::encrypted for {', '.join(wrong)}, not for the platform key {expected}")
             failed += 1
     print(f"{len(files)} encrypted file(s) checked, {failed} for another key.")
     return 1 if failed else 0

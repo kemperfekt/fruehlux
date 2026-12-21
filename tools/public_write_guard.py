@@ -75,9 +75,7 @@ def public_text(tool_name: str, tool_input: dict[str, Any]) -> list[str] | None:
             and TEXT_ENDPOINT.search(command) is not None
             and (WRITE_METHOD.search(command) or FIELD_FLAG.search(command))
         )
-        is_write = (
-            is_api_write or GH_PORCELAIN.search(command) or GIT_COMMIT.search(command)
-        )
+        is_write = is_api_write or GH_PORCELAIN.search(command) or GIT_COMMIT.search(command)
         if not is_write or _targets_private_repo(command):
             return None
         return [command, *_file_texts(command)]

@@ -94,17 +94,12 @@ def merged_pulls(repository: str, token: str, since: datetime) -> list[dict]:
         )
         request = urllib.request.Request(
             url,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json",
-            },
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
         )
         with urllib.request.urlopen(request, timeout=30) as response:
             batch = json.load(response)
         pulls += batch
-        if len(batch) < 100 or batch[-1]["updated_at"] < since.strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        ):
+        if len(batch) < 100 or batch[-1]["updated_at"] < since.strftime("%Y-%m-%dT%H:%M:%SZ"):
             break
     return pulls
 
