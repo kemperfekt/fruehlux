@@ -9,7 +9,9 @@ from tools.check_commit_hygiene import (
 NOREPLY = "1+example@users.noreply.github.com"
 
 
-def make_commit(message: str, author: str = NOREPLY, committer: str = NOREPLY) -> Commit:
+def make_commit(
+    message: str, author: str = NOREPLY, committer: str = NOREPLY
+) -> Commit:
     return Commit("abc123", author, committer, message)
 
 
@@ -18,7 +20,10 @@ def test_clean_commit_has_no_violations() -> None:
 
 
 def test_web_merge_committer_is_allowed() -> None:
-    assert violations(make_commit("ci: baseline (#37)", committer="noreply@github.com")) == []
+    assert (
+        violations(make_commit("ci: baseline (#37)", committer="noreply@github.com"))
+        == []
+    )
 
 
 def test_co_author_trailer_is_rejected() -> None:
@@ -33,7 +38,9 @@ def test_bot_co_author_is_allowed() -> None:
 
 
 def test_generated_with_footer_is_rejected() -> None:
-    assert "generated-with footer" in violations(make_commit("docs: y\n\nGenerated with Tool"))
+    assert "generated-with footer" in violations(
+        make_commit("docs: y\n\nGenerated with Tool")
+    )
 
 
 def test_generated_with_inside_a_sentence_is_allowed() -> None:

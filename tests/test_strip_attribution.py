@@ -9,9 +9,14 @@ PR_FOOTER = (
 )
 
 
-@pytest.mark.parametrize("footer", [ISSUE_FOOTER, PR_FOOTER, "\n\nClaude-Session: https://x"])
+@pytest.mark.parametrize(
+    "footer", [ISSUE_FOOTER, PR_FOOTER, "\n\nClaude-Session: https://x"]
+)
 def test_footer_is_removed(footer: str) -> None:
-    assert strip("Body text.\n\n## Notes\n\nMore." + footer) == "Body text.\n\n## Notes\n\nMore.\n"
+    assert (
+        strip("Body text.\n\n## Notes\n\nMore." + footer)
+        == "Body text.\n\n## Notes\n\nMore.\n"
+    )
 
 
 HEADER = (
@@ -58,12 +63,17 @@ def test_stripping_is_idempotent() -> None:
 
 
 def test_event_item_for_pull_request_uses_issue_endpoint() -> None:
-    event = {"pull_request": {"url": "u/pulls/1", "issue_url": "u/issues/1", "body": "b"}}
+    event = {
+        "pull_request": {"url": "u/pulls/1", "issue_url": "u/issues/1", "body": "b"}
+    }
     assert event_item(event) == ("u/issues/1", "b")
 
 
 def test_event_item_prefers_comment() -> None:
-    event = {"comment": {"url": "u/comments/9", "body": "c"}, "issue": {"url": "u/issues/1"}}
+    event = {
+        "comment": {"url": "u/comments/9", "body": "c"},
+        "issue": {"url": "u/issues/1"},
+    }
     assert event_item(event) == ("u/comments/9", "c")
 
 

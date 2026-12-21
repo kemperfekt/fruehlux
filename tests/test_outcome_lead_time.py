@@ -10,8 +10,12 @@ def pull(ref: str, merged_at: str | None) -> dict:
 
 
 def test_deployment_from_bot_pull_request() -> None:
-    d = deployment(pull("bot/dogbot-main-20261220100000-abcdef0", "2026-12-20T10:30:00Z"))
-    assert d == Deployment("dogbot", datetime(2026, 12, 20, 10, 30, tzinfo=UTC), timedelta(minutes=30))
+    d = deployment(
+        pull("bot/dogbot-main-20261220100000-abcdef0", "2026-12-20T10:30:00Z")
+    )
+    assert d == Deployment(
+        "dogbot", datetime(2026, 12, 20, 10, 30, tzinfo=UTC), timedelta(minutes=30)
+    )
 
 
 def test_other_or_unmerged_pull_requests_are_ignored() -> None:
@@ -43,7 +47,9 @@ def test_figures_per_app_and_all_within_30_days() -> None:
 
 
 def test_figures_without_recent_deployments_hold_no_samples() -> None:
-    text = figures([Deployment("sites", NOW - timedelta(days=40), timedelta(hours=1))], NOW)
+    text = figures(
+        [Deployment("sites", NOW - timedelta(days=40), timedelta(hours=1))], NOW
+    )
     assert all(line.startswith("#") for line in text.strip().splitlines())
 
 

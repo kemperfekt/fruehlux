@@ -42,7 +42,9 @@ def test_ip_address_asks() -> None:
 
 
 def test_private_repo_passes() -> None:
-    event = bash("gh api repos/kemperfekt/Attention-Matters/issues -f body='runs as root'")
+    event = bash(
+        "gh api repos/kemperfekt/Attention-Matters/issues -f body='runs as root'"
+    )
     assert guard.decide(event) is None
 
 
