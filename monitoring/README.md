@@ -51,6 +51,8 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 | WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
+| Klarflux daily run missing | the daily run has not pushed its figures for more than 26 hours (failed or not started) |
+| Klarflux sorted out too many wrongly | the latest weekly sample found more than 1 in 20 postings sorted out wrongly (klarflux quality goal Q6) |
 
 An outage of the NAS itself silences every rule. The dead man's switch covers that (ADR-0034): the rule *Heartbeat* fires as long as Prometheus and Grafana work and pings a check on healthchecks.io every five minutes; if the pings stop for ten minutes, healthchecks.io alerts through Pushover.
 

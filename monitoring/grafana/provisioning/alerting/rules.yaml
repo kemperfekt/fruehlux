@@ -122,6 +122,64 @@ groups:
             type: gt
             params:
             - 8
+  - uid: klarflux-run-missing
+    title: Klarflux daily run missing
+    condition: B
+    for: 1h
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The daily run of Klarflux has not pushed its figures for more than 26 hours; it failed or did not start.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (time() - outcome_klarflux_run_timestamp_seconds) / 3600
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 26
+  - uid: klarflux-sample-miss
+    title: Klarflux sorted out too many wrongly
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The latest weekly sample of sorted-out postings found more than 1 in 20 sorted out wrongly.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: outcome_klarflux_sample_wrong_ratio
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.05
   - uid: certificate-expiry
     title: Certificate expires soon
     condition: B

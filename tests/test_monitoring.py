@@ -233,3 +233,4 @@ def test_ai_notice_is_probed_and_alerts_when_missing() -> None:
     rule = {r["uid"]: r for g in rules["groups"] for r in g["rules"]}
     assert rule["ai-notice-missing"]["noDataState"] == "Alerting"
     assert {"wuffchat-quality", "wuffchat-eval-stale"} <= set(rule)
+    assert {"klarflux-run-missing", "klarflux-sample-miss"} <= set(rule)
