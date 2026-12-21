@@ -1,12 +1,12 @@
 ---
 title: "ADR-0037: Web analytics with self-hosted Umami"
 date: 2026-12-21
-status: Proposed
+status: Superseded by ADR-0038
 ---
 
 # ADR-0037 – Web analytics with self-hosted Umami
 
-**Status:** Proposed  
+**Status:** Superseded by [ADR-0038](0038-web-analytics-with-umami-cloud.md) (accepted and superseded on 2026-12-21, never built)  
 **Date:** 2026-12-21  
 **Author:** kemperfekt
 
