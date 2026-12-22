@@ -69,7 +69,7 @@ def test_forwarder_passes_only_the_counting_address() -> None:
         yaml.safe_load_all((apps / "counting.yaml").read_text(encoding="utf-8"))
     )
     by_kind = {d["kind"]: d for d in documents}
-    config = by_kind["ConfigMap"]["data"]["default.conf.template"]
+    config = by_kind["ConfigMap"]["data"]["default.conf"]
     locations = re.findall(r"location (.+) \{", config)
     assert locations == ["= /healthz", "= /api/send", "@lost", "/"]
     assert "proxy_pass_request_headers off;" in config

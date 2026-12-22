@@ -9,7 +9,10 @@ metadata:
   name: counting
   namespace: sites
 data:
-  default.conf.template: |
+  default.conf: |
+    # Defines the upstream "umami" (secret umami-endpoint).
+    include /etc/nginx/upstream/umami.conf;
+
     limit_req_zone $http_x_real_ip zone=visitor:1m rate=5r/s;
     limit_req_zone $server_name zone=all:1m rate=50r/s;
 
@@ -45,7 +48,7 @@ data:
             proxy_set_header X-Real-IP $http_x_real_ip;
             proxy_connect_timeout 3s;
             proxy_read_timeout 10s;
-            proxy_pass http://${UMAMI_FILTER}/api/send;
+            proxy_pass http://umami/api/send;
             # If Umami is down, the visit is not counted and the visitor
             # notices nothing.
             error_page 502 503 504 = @lost;
@@ -86,14 +89,6 @@ spec:
         - name: counting
           image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
           imagePullPolicy: Always
-          env:
-            - name: NGINX_ENVSUBST_FILTER
-              value: ^UMAMI_
-            - name: UMAMI_FILTER
-              valueFrom:
-                secretKeyRef:
-                  name: umami-endpoint
-                  key: UMAMI_FILTER
           ports:
             - name: http
               containerPort: 8080
@@ -119,20 +114,21 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
-            - name: template
-              mountPath: /etc/nginx/templates
-              readOnly: true
             - name: conf
               mountPath: /etc/nginx/conf.d
+              readOnly: true
+            - name: upstream
+              mountPath: /etc/nginx/upstream
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: template
+        - name: conf
           configMap:
             name: counting
-        - name: conf
-          emptyDir:
-            sizeLimit: 1Mi
+        - name: upstream
+          secret:
+            secretName: umami-endpoint
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
