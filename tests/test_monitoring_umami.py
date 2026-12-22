@@ -61,3 +61,23 @@ def test_records_are_deleted_after_90_days_and_watched() -> None:
     metric = "fruehlux_umami_maintenance_timestamp_seconds"
     assert metric in script
     assert metric in alerts.read_text(encoding="utf-8")
+
+
+def test_forwarder_passes_only_the_counting_address() -> None:
+    apps = ROOT.parent / "apps" / "sites"
+    documents = list(
+        yaml.safe_load_all((apps / "counting.yaml").read_text(encoding="utf-8"))
+    )
+    by_kind = {d["kind"]: d for d in documents}
+    config = by_kind["ConfigMap"]["data"]["default.conf.template"]
+    locations = re.findall(r"location (.+) \{", config)
+    assert locations == ["= /healthz", "= /api/send", "@lost", "/"]
+    assert "proxy_pass_request_headers off;" in config
+    assert '$http_dnt = "1"' in config
+    assert '$http_sec_gpc = "1"' in config
+    assert by_kind["NetworkPolicy"]["spec"]["egress"] == [
+        {
+            "to": [{"ipBlock": {"cidr": "100.64.0.0/10"}}],
+            "ports": [{"port": 3001, "protocol": "TCP"}],
+        }
+    ]

@@ -22,7 +22,7 @@ Host names in use:
 | Host name | Application | Since |
 | --- | --- | --- |
 | `attentionmatters.de`, `www.attentionmatters.de` | redirect to `attentionmatters.dev` (`apps/redirects/`) | 2026-12-10 |
-| `attentionmatters.dev`, `www.attentionmatters.dev` | personal homepage, journal and project pages under `/fruehlux/`, `/klarflux/`, `/halokline/`, `/wuffchat/` (kemperfekt/sites), `apps/sites/ingress.yaml` | 2026-12-10 |
+| `attentionmatters.dev`, `www.attentionmatters.dev` | personal homepage, journal and project pages under `/fruehlux/`, `/klarflux/`, `/halokline/`, `/wuffchat/` (kemperfekt/sites); `/api/send` goes to Umami (`apps/sites/counting.yaml`, ADR-0038), `apps/sites/ingress.yaml` | 2026-12-10 |
 | `fruehlux.de`, `www.fruehlux.de` | redirect to `attentionmatters.dev/fruehlux/` (`apps/redirects/`, ADR-0024) | records set 2026-12-10 |
 | `halokline.de`, `www.halokline.de` | redirect to `attentionmatters.dev/halokline/` (`apps/redirects/`, ADR-0024) | records set 2026-12-10 |
 | `klarflux.de`, `www.klarflux.de` | redirect to `attentionmatters.dev/klarflux/` (`apps/redirects/`, ADR-0024) | records set 2026-12-10 |

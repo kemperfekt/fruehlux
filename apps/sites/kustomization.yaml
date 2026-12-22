@@ -9,6 +9,8 @@ resources:
   - service.yaml
   - network-policy.yaml
   - ingress.yaml
+  - umami-endpoint.sops.yaml
+  - counting.yaml
 images:
   - name: ghcr.io/kemperfekt/sites
     newTag: main-20261222114530-0dada03
