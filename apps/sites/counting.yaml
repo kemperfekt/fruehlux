@@ -1,0 +1,168 @@
+# Web analytics (ADR-0038): passes page views and contact clicks from
+# attentionmatters.dev/api/send to Umami's filter next to the monitoring stack,
+# over Tailscale. It takes nothing but this address, limits size and rate, and
+# drops messages from browsers that ask not to be tracked. The address of the
+# filter comes from the encrypted secret umami-endpoint.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: counting
+  namespace: sites
+data:
+  default.conf: |
+    # Defines the upstream "umami" (secret umami-endpoint).
+    include /etc/nginx/upstream/umami.conf;
+
+    limit_req_zone $http_x_real_ip zone=visitor:1m rate=5r/s;
+    limit_req_zone $server_name zone=all:1m rate=50r/s;
+
+    server {
+        listen 8080;
+        server_name counting;
+        server_tokens off;
+        # Page views are not logged here; Traefik keeps its access log for
+        # 14 days as for every request (ADR-0021).
+        access_log off;
+
+        location = /healthz {
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location = /api/send {
+            if ($request_method != POST) { return 405; }
+            if ($http_dnt = "1") { return 204; }
+            if ($http_sec_gpc = "1") { return 204; }
+            limit_req zone=visitor burst=20 nodelay;
+            limit_req zone=all burst=100 nodelay;
+            limit_req_status 429;
+            client_max_body_size 4k;
+
+            # Traefik sets X-Real-IP; Umami turns it into a code that changes
+            # every day and does not store it.
+            proxy_pass_request_headers off;
+            proxy_set_header Host attentionmatters.dev;
+            proxy_set_header Content-Type application/json;
+            proxy_set_header Content-Length $content_length;
+            proxy_set_header User-Agent $http_user_agent;
+            proxy_set_header X-Real-IP $http_x_real_ip;
+            proxy_connect_timeout 3s;
+            proxy_read_timeout 10s;
+            proxy_pass http://umami/api/send;
+            # If Umami is down, the visit is not counted and the visitor
+            # notices nothing.
+            error_page 502 503 504 = @lost;
+        }
+
+        location @lost {
+            return 204;
+        }
+
+        location / {
+            return 404;
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: counting
+  namespace: sites
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: counting
+  template:
+    metadata:
+      labels:
+        app: counting
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10101
+        runAsGroup: 10101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: counting
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+            - name: upstream
+              mountPath: /etc/nginx/upstream
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: conf
+          configMap:
+            name: counting
+        - name: upstream
+          secret:
+            secretName: umami-endpoint
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: counting
+  namespace: sites
+spec:
+  selector:
+    app: counting
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Out only to the filter's counting port on the tailnet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: counting
+  namespace: sites
+spec:
+  podSelector:
+    matchLabels:
+      app: counting
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    - to:
+        - ipBlock: {cidr: 100.64.0.0/10}
+      ports:
+        - {port: 3001, protocol: TCP}

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: umami-endpoint
+    namespace: sites
+type: Opaque
+stringData:
+    umami.conf: ENC[AES256_GCM,data:E36F+LclBQagHfsjG2l08hnr2j1+CcOWRo5/siHu0XxZ01EFsL38WBD+6MCg,iv:Rr1sISiWkm0pO+az1hdKf06DTlMmsD658lDV7JtSRZ0=,tag:iz1ohfrJGBbVWav4HhMGvQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAveW9XK2NIYVpoWjF1NE03
+            UGVvWS9hSWMwQTUrSER3UzVqRGVKd2t1OHdvCmIyeUUwU1prcSszbERhRTM2NEJy
+            SFhRRk5McWN0dXNSWUp1K1RucnZPVFUKLS0tIFJsUzZMU1VweUE1MStWMEVKZVZh
+            ekRSdXNYWVI4WVl6MEN3cWwxQXRyczQK9eEx4NbjrvC0YFZ49z/I6iCFwx2GYT1h
+            wBu3fjxzkCOjQ9+NwkOStgTdyphzOdpubl2sSWdHHjzUKkmcUaYGrQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age16fwcpvrrkxfh5f3fsszd6xpqpgpp5yqgryl6m0y4tgvu4v6ztczqcgrtjt
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-22T12:13:09Z"
+    mac: ENC[AES256_GCM,data:3qFlW3G6mnSBZpHvLzut95RwGp3VKfBbexqLjKH35eJd8J5S1p3tj6cJyFSONLakT1XcDOjoFUX0AH/WhZlg6MISDfKAB1PnA0blb/f87ad/8y60CP5uXpE0rVETC507xayK03HqYWHrraj7MqewSIlELAqJXYHV2B434Zd61MA=,iv:ERsQWerZDVf5cWHrZUPL0hVevA9F6xeBnOCKVRIdYZc=,tag:COo8i3hQI4KlC8K7sxzTxw==,type:str]
+    version: 3.13.3

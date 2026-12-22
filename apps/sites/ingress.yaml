@@ -23,6 +23,14 @@ spec:
     - host: attentionmatters.dev
       http:
         paths:
+          # Web analytics (counting.yaml, ADR-0038)
+          - path: /api/send
+            pathType: Exact
+            backend:
+              service:
+                name: counting
+                port:
+                  name: http
           - path: /
             pathType: Prefix
             backend:

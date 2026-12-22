@@ -1,5 +1,6 @@
 # The landing pages only receive HTTP on their port; they make no outgoing
-# connections at all.
+# connections at all. The forwarder for web analytics has its own policy
+# (counting.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

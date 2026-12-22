@@ -45,6 +45,16 @@ updates:
       pip:
         patterns: ["*"]
 
+  - package-ecosystem: docker
+    directory: /apps/sites
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    groups:
+      sites:
+        patterns: ["*"]
+
   - package-ecosystem: docker-compose
     directory: /monitoring
     schedule:
