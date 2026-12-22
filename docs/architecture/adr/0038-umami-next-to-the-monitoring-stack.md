@@ -33,15 +33,15 @@ ADR-0037 placed Umami and its database in the cluster and the backup in S3. The 
 - Pro: nothing to operate, free for one website.
 - Con: a US company with subprocessors mostly in the USA. Rejected by the owner for that reason.
 
-### Option D – A hosted service from the EU (Pirsch, Plausible)
+### Option D – A hosted service from the EU (Pirsch, Plausible, TelemetryDeck)
 - Pro: nothing to operate, data in the EU.
-- Con: running cost from about 6 to 9 USD a month.
+- Con: Pirsch and Plausible cost about 6 to 9 USD a month. TelemetryDeck has a free plan, but focuses on app analytics. With any of them, visit data leaves the owner's hands.
 
 ---
 
 ## 3. Decision
 
-**Chosen option:** Option A. The owner chose it on 2026-12-21 after weighing the risks.
+**Chosen option:** Option A. The owner chose it on 2026-12-22, after weighing the risks and comparing hosted services.
 
 - **Placement:** Umami and PostgreSQL join the Compose stack in `monitoring/` and are delivered with it (ADR-0036), hardened like the other services: pinned images, memory limits, no capabilities. Both sit in a network of their own without access to the internet, to the other services or to other data. The memory gate of ADR-0037 applies to this infrastructure: free memory is measured before the build.
 - **Path:** the counting script sends to attentionmatters.dev. A small forwarder on the server passes only the counting address, limits size and rate, and sends the message over Tailscale. A second filter in front of Umami accepts nothing but the counting address, so a taken-over server reaches no other interface.
@@ -71,4 +71,4 @@ ADR-0037 placed Umami and its database in the cluster and the backup in S3. The 
 ## 5. References
 
 - [ADR-0034](0034-metrics-stack-on-synology.md), [ADR-0036](0036-monitoring-deploys-itself-on-the-nas.md), [ADR-0037](0037-web-analytics-with-umami.md)
-- Umami Cloud [subprocessors](https://umami.is/subprocessors), [Pirsch](https://pirsch.io/pricing), [Plausible](https://plausible.io/#pricing)
+- Umami Cloud [subprocessors](https://umami.is/subprocessors), [Pirsch](https://pirsch.io/pricing), [Plausible](https://plausible.io/#pricing), [TelemetryDeck](https://telemetrydeck.com/faq/)
