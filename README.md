@@ -53,7 +53,7 @@ Claude (Anthropic's AI assistant) implements; the author works as architect: set
 | `clusters/fruehlux/` | What Flux syncs: Flux itself, the platform layer, monitoring agents and the list of applications |
 | `apps/` | One folder per application, with encrypted secrets |
 | `platform/monitoring/` | Cluster agents that send metrics and logs to the NAS: Alloy, kube-state-metrics (ADR-0034) |
-| `monitoring/` | Monitoring stack for the Synology: Prometheus, Pushgateway, blackbox exporter, Loki, Grafana (ADR-0034) |
+| `monitoring/` | Monitoring stack for the Synology: Prometheus, Pushgateway, blackbox exporter, Loki, Grafana (ADR-0034); Umami for web analytics (ADR-0038) |
 | `docs/architecture/adr/` | Architecture decision records |
 | `content/posts/` | Blog archive from February 2026 (German); newer posts are in kemperfekt/sites |
 | `docs/` | Roadmap, architecture overview, shared building blocks and runbooks |

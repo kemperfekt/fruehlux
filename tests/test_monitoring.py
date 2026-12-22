@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent / "monitoring"
-PUBLISHING = {"grafana", "loki", "prometheus", "pushgateway"}
+PUBLISHING = {"grafana", "loki", "prometheus", "pushgateway", "umami-filter"}
 
 
 def load(path: str) -> Any:

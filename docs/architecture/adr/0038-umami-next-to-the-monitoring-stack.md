@@ -1,12 +1,12 @@
 ---
 title: "ADR-0038: Umami runs next to the monitoring stack"
 date: 2026-12-21
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0038 – Umami runs next to the monitoring stack
 
-**Status:** Proposed  
+**Status:** Accepted on 2026-12-22  
 **Date:** 2026-12-21  
 **Author:** kemperfekt  
 **Amends:** [ADR-0037](0037-web-analytics-with-umami.md) (placement, backup, path)

@@ -152,3 +152,32 @@ groups:
             type: gt
             params:
             - 0.05
+  - uid: umami-maintenance-missing
+    title: Web analytics clean-up overdue
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The daily deletion of visit records older than 90 days and the dump have not succeeded for more than 26 hours (ADR-0038).
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (time() - fruehlux_umami_maintenance_timestamp_seconds{job="umami_maintenance"}) / 3600
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 26

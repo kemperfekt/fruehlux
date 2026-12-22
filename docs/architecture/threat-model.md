@@ -2,7 +2,7 @@
 
 - **Purpose:** Threats to fruehlux, their risk and the mitigations in place, following the threat modeling standard of Attention Matters (STRIDE). Base model: none; this is the base model for every application on the platform.
 - **Status:** Draft
-- **Date:** 2026-12-20 (last change)
+- **Date:** 2026-12-22 (last change)
 
 Headings and table columns follow the standard; do not change them.
 
@@ -54,6 +54,7 @@ flowchart LR
   apps -->|F3 HTTPS| openai[OpenAI API]
   server -->|F13 metrics and logs push| nas
   appci[CI runs: fruehlux, dogbot, klarflux, sites] -->|F14 tag:metrics, push and read figures| nas
+  server -.->|F18 page views, planned| nas
   owner -->|F15 SSH| nas
   nas -->|F17 daily pull of monitoring/, public| repo
   subgraph home [Trust boundary: NAS in the home network]
@@ -82,6 +83,7 @@ flowchart LR
 | F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
 | F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
 | F17 | NAS → GitHub: a scheduled task fetches the latest version of `monitoring/` from `main` every day and deploys it as root (ADR-0036) | Data flow | Internet → NAS |
+| F18 | Server → NAS: page views and contact clicks of visitors, passed on by a forwarder to Umami's filter ([ADR-0038](adr/0038-umami-next-to-the-monitoring-stack.md)); Umami is part of the stack, the forwarder is planned | Data flow | Internet → server → tailnet → home network |
 
 ## 2. What can go wrong?
 
@@ -111,6 +113,9 @@ flowchart LR
 | T22 | F16 | D | A runaway process in the container exhausts the NAS and stops other services. | medium | The monitoring stack is planned on the same NAS. |
 | T23 | F13 | T, D | A compromised cluster sends false or excessive data to the ingest services on the NAS, or attacks them. | medium | With push, the NAS accepts connections from the cluster. |
 | T24 | F17 | T, D | A harmful change to `monitoring/` reaches `main` and runs as root on the NAS at the next daily deploy, or a broken version stops the monitoring. | medium | No human step between the merge and the NAS. |
+| T25 | F18 | E | A flaw in Umami's counting address gives a visitor, or a compromised cluster, code execution on the NAS. | high | For the first time, content sent by arbitrary visitors is processed on a home device with private data; likelihood low, because it needs a flaw in Umami and a container escape. |
+| T26 | F18 | D, T | The counting address is flooded, or false page views are sent. | low | Figures are for orientation; pages do not depend on them. |
+| T27 | F18 | I | Visit records are kept longer than promised or are read by others. | medium | The privacy statement will promise 90 days. |
 
 ## 3. What are we doing about it?
 
@@ -140,8 +145,11 @@ flowchart LR
 | T22 | mitigate | The earlier container was removed on 2026-12-19; the replacement has memory and CPU limits and runs only during sessions. | spike [#128](https://github.com/kemperfekt/fruehlux/issues/128); **gap:** not built yet; T22 — open risk, tracked privately |
 | T23 | mitigate | Only the two ingest ports are reachable from the cluster (see T15). Every container on the NAS has a memory limit, a read-only file system, no capabilities, no privilege escalation and no access to the container runtime; Prometheus storage is capped in size, so a flood fills at most its own storage. The NAS kernel does not support hard CPU limits; containers have CPU weights instead. Known limit: dashboards and alerts that mark gaps and outliers are not built yet. | [ADR-0034](adr/0034-metrics-stack-on-synology.md), [`monitoring/compose.yaml`](../../monitoring/compose.yaml) |
 | T24 | mitigate | Changes reach `main` only through a pull request with the required checks; the script fetches the exact commit from GitHub over HTTPS and never asks for input. Images are pinned by digest. If a service does not answer after the start, the previous version is restored and an alert fires; a run that stops reporting alerts after 26 hours. Known limit: pull requests with green checks merge without the owner's review, including Dependabot's image updates (see T7). | [ADR-0036](adr/0036-monitoring-deploys-itself-on-the-nas.md), [`monitoring/deploy.sh`](../../monitoring/deploy.sh), [`protect-main.json`](../../.github/rulesets/protect-main.json) |
+| T25 | mitigate | Two filters in a row, the forwarder on the server (planned) and the one in front of Umami, pass only the counting address, with limits on size and rate and without the visitor's other headers. Umami and its database run in a network without a route to the internet, the home network or the other services, without capabilities, with a read-only file system, a memory limit and no folder of the NAS. Images are pinned and updated weekly. The remaining risk was accepted by the owner with ADR-0038 on 2026-12-22. | [ADR-0038](adr/0038-umami-next-to-the-monitoring-stack.md), [`monitoring/umami/filter.conf`](../../monitoring/umami/filter.conf), [`monitoring/compose.yaml`](../../monitoring/compose.yaml), `tests/test_monitoring_umami.py`; **gap:** forwarder not built yet |
+| T26 | accept | Rate limits per visitor and in total, memory limits; a page works without the counter. Forged page views cannot be ruled out and are accepted in ADR-0037. | [`monitoring/umami/filter.conf`](../../monitoring/umami/filter.conf) |
+| T27 | mitigate | A daily job deletes records after 90 days and dumps after 14 days; an alert fires if it has not succeeded for 26 hours. IP addresses and locations are not stored, the filter writes no access log. The dashboard needs a login and is not reachable for the server. | [`monitoring/umami/retention.sql`](../../monitoring/umami/retention.sql), [`monitoring/umami/maintain.sh`](../../monitoring/umami/maintain.sh) |
 
 ## 4. Did we do a good job?
 
-- **Last review:** 2026-12-21, reason: the NAS deploys the monitoring stack itself (F17, T24, ADR-0036); before that, figures of the applications under `tag:metrics` (F14, T17). First version 2026-12-18 (kemperfekt/Attention-Matters#34).
+- **Last review:** 2026-12-22, reason: Umami next to the monitoring stack (F18, T25 to T27, ADR-0038); before that, the NAS deploys the monitoring stack itself (F17, T24, ADR-0036); before that, figures of the applications under `tag:metrics` (F14, T17). First version 2026-12-18 (kemperfekt/Attention-Matters#34).
 - **Pull requests** answer: "Does this change the threat model?"
