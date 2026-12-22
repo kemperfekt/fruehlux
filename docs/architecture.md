@@ -170,6 +170,13 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Strengths and weaknesses:** rich and widely known; dashboard JSON is verbose to review.
 - **What goes wrong:** a dashboard is changed in the UI and lost on restart; prevented by read-only provisioning. If the NAS is down, no alert is sent at all; the dead man's switch on healthchecks.io notices the missing heartbeat and alerts through Pushover.
 
+## Umami
+
+- **Purpose:** shows which pages of attentionmatters.dev are read, where visits come from and whether contact links are clicked ([ADR-0037](architecture/adr/0037-web-analytics-with-umami.md), [ADR-0038](architecture/adr/0038-umami-next-to-the-monitoring-stack.md)). Runs with its own PostgreSQL next to the monitoring stack, behind a small nginx filter.
+- **Why:** open source and run by ourselves, so visit data stays with the owner; access logs show no clicks, hosted services cost money or hold the data.
+- **Strengths and weaknesses:** no cookies, no stored IP addresses, one entry per further website; a database to keep current, and requests of visitors reach the monitoring infrastructure.
+- **What goes wrong:** the daily deletion after 90 days stops; an alert fires after 26 hours. If the stack is down, visits are not counted; pages are not affected.
+
 ## Grafana Alloy
 
 - **Purpose:** the one agent in the cluster: it collects server metrics (embedded node exporter), container metrics from the kubelet, workload state from kube-state-metrics and the logs of every pod, and sends them to Prometheus and Loki on the NAS over Tailscale ([ADR-0034](architecture/adr/0034-metrics-stack-on-synology.md), push).

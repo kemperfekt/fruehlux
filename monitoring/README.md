@@ -1,6 +1,6 @@
 # Monitoring on the Synology
 
-Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux platform, run with Docker Compose on the owner's Synology ([ADR-0034](../docs/architecture/adr/0034-metrics-stack-on-synology.md)). The files in this folder are the only source of truth; nothing is configured in the Grafana UI.
+Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux platform, and Umami for web analytics, run with Docker Compose on the owner's Synology ([ADR-0034](../docs/architecture/adr/0034-metrics-stack-on-synology.md), [ADR-0038](../docs/architecture/adr/0038-umami-next-to-the-monitoring-stack.md)). The files in this folder are the only source of truth; nothing is configured in the Grafana UI.
 
 | Path | Content |
 | --- | --- |
@@ -10,13 +10,14 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
 | `blackbox/blackbox.yml` | Probe modules for the public addresses and WuffChat's AI notice |
 | `loki/loki.yaml` | Log storage, deleted after 14 days (ADR-0021) |
+| `umami/` | Umami: filter in front of it, set-up, monthly totals, deletion and dump |
 | `grafana/provisioning/`, `grafana/dashboards/` | Data sources, dashboards, alert rules and their delivery to Pushover |
 
 ## Design rules
 
 - Images pinned by tag and digest; Dependabot proposes updates.
 - Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
-- Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
+- Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, and Umami only through its filter, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
 - Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract).
 - Applications push their figures from their own workflows (ADR-0034). A workflow joins the tailnet as an ephemeral node under `tag:metrics`, which reaches only ports 9090 and 9091 on the NAS. Set-up per repository: in Tailscale, a trust credential (OpenID Connect, issuer `https://token.actions.githubusercontent.com`, subject of the repository's `main` branch, scope *Auth keys: write*, tag `tag:metrics` only); its client ID in the repository variable `TAILSCALE_METRICS_CLIENT_ID`, the NAS's tailnet address in `NAS_TAILNET_ADDRESS`. fruehlux's own figures come from the workflow *Outcome figures*.
 
@@ -34,7 +35,7 @@ Every later deployment uses the copy on the NAS:
 sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
 ```
 
-The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key, app token and healthchecks.io ping URL from 1Password, asked once each), starts the stack and checks Prometheus, Pushgateway, Grafana and Loki. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit of the latest change to `monitoring/` and the time. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key, app token and healthchecks.io ping URL and the Umami admin password from 1Password, asked once each; Umami's other secrets are generated), starts the stack and checks Prometheus, Pushgateway, Grafana, Loki and Umami. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit of the latest change to `monitoring/` and the time. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
 
 ### Daily deployment (ADR-0036)
 
@@ -73,14 +74,30 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
 | Klarflux daily run missing | the daily run has not pushed its figures for more than 26 hours (failed or not started) |
+| Web analytics clean-up overdue | deletion after 90 days and the dump have not succeeded for more than 26 hours |
 | Klarflux sorted out too many wrongly | the latest weekly sample found more than 1 in 20 postings sorted out wrongly (klarflux quality goal Q6) |
 
 An outage of the NAS itself silences every rule. The dead man's switch covers that (ADR-0034): the rule *Heartbeat* fires as long as Prometheus and Grafana work and pings a check on healthchecks.io every five minutes; if the pings stop for ten minutes, healthchecks.io alerts through Pushover.
 
+## Web analytics (ADR-0038)
+
+- **Ports:** 3001 takes page views from the server and passes nothing but `POST /api/send`; 3002 is the dashboard, only for the owner's devices. The tailnet policy must not give the server port 3002.
+- **Networks:** Umami and its database have no route to the internet or to the other services. The maintenance container also reaches the Pushgateway.
+- **Account:** `admin`. The set-up replaces Umami's default password with the one from `.env` before the filter starts; a password changed in Umami later stays.
+- **Websites:** listed in `umami/setup.sql`. A further website is one more row there.
+- **Retention:** every day at 10:30 UTC, `umami/retention.sql` writes monthly totals (visits, pages, sources, campaigns, events) to the table `totals.monthly` and deletes single records after 90 days. A dump is kept for 14 days in the volume `umami-backups`. Keep Docker's volumes out of other backups, or the promised deletion does not hold.
+
+Read the monthly totals, or restore a dump into an empty database (`<date>` as in the file name):
+
+```
+sudo docker exec fruehlux-monitoring-umami-db-1 psql -U umami -c 'SELECT * FROM totals.monthly ORDER BY month, kind, total DESC'
+sudo docker exec fruehlux-monitoring-umami-maintenance-1 sh -c 'createdb restored && pg_restore -d restored --exit-on-error /var/lib/postgresql/data/umami-<date>.dump'
+```
+
 ## Try it locally
 
 ```
-cp example.env .env   # set GRAFANA_ADMIN_PASSWORD, any 30 characters for the Pushover keys and any URL for the ping
+cp example.env .env   # set GRAFANA_ADMIN_PASSWORD and the UMAMI_ values, any 30 characters for the Pushover keys and any URL for the ping
 docker compose up -d
 ```
 

@@ -4,7 +4,7 @@
 #
 # It downloads monitoring/ from the latest commit on main of kemperfekt/fruehlux
 # into $MONITORING_DIR/current, writes the git-ignored .env once (Tailscale
-# address, Grafana password, Pushover keys, heartbeat URL), starts the stack with Docker Compose and checks
+# address, Grafana password, Pushover keys, heartbeat URL, Umami secrets), starts the stack with Docker Compose and checks
 # that it answers. Ports listen on the Tailscale address if it is on an
 # interface, otherwise on 127.0.0.1 (see bind_address). The deployed commit
 # is recorded in $MONITORING_DIR/DEPLOYED.
@@ -21,7 +21,7 @@ set -euo pipefail
 
 REPO="kemperfekt/fruehlux"
 DIR="${MONITORING_DIR:-/volume1/docker/fruehlux-monitoring}"
-SERVICES=(prometheus pushgateway blackbox loki grafana)
+SERVICES=(prometheus pushgateway blackbox loki grafana umami-db umami umami-maintenance umami-filter)
 PATH="/usr/local/bin:/usr/bin:/bin:${PATH}"
 
 log() { printf '== %s\n' "$*"; }
@@ -137,15 +137,15 @@ fix_bind_address() { # an address that is on no interface cannot be bound
   fi
 }
 
-ensure_secret() { # name regex hint -> asks once, keeps the value in .env
-  local name="$1" pattern="$2" hint="$3" value
+ensure_secret() { # name regex hint entry -> asks once, keeps the value in .env
+  local name="$1" pattern="$2" hint="$3" entry="${4:-Pushover}" value
   grep -q "^$name=." "$DIR/.env" && return
   value="${!name:-}"
   if [ -z "$value" ] && [ "$UNATTENDED" = 1 ]; then
     fail "$name missing in $DIR/.env; run deploy.sh once by hand"
   fi
   if [ -z "$value" ]; then
-    read -r -s -p "$name (from 1Password, entry Pushover): " value
+    read -r -s -p "$name (from 1Password, entry $entry): " value
     echo
   fi
   # Pasting can add bracketed-paste markers, spaces or a line break.
@@ -165,6 +165,18 @@ ensure_alert_secrets() { # alerts go to Pushover, the heartbeat to healthchecks.
     "a ping URL https://hc-ping.com/<uuid>"
 }
 
+ensure_umami_secrets() { # Umami (ADR-0038); all but the admin password are generated
+  local name
+  ensure_secret UMAMI_ADMIN_PASSWORD '^[A-Za-z0-9_.-]{16,72}$' \
+    "16 to 72 letters, digits, dots, hyphens or underscores" Umami
+  for name in UMAMI_DB_PASSWORD UMAMI_APP_SECRET UMAMI_TWO_FACTOR_KEY; do
+    grep -q "^$name=." "$DIR/.env" && continue
+    sed -i "/^$name=/d" "$DIR/.env"
+    printf '%s=%s\n' "$name" "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" >>"$DIR/.env"
+    log "generated $name in $DIR/.env"
+  done
+}
+
 check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
   local url="$1" tries=$(( ${2:-60} / 2 ))
   for _ in $(seq 1 "$tries"); do
@@ -179,11 +191,14 @@ check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
 }
 
 start() { # starts the stack from current/
-  log "starting: ${SERVICES[*]}"
+  local services=("${SERVICES[@]}")
+  # A restored version from before ADR-0038 has no Umami.
+  [ -d "$DIR/current/umami" ] || services=("${services[@]:0:5}")
+  log "starting: ${services[*]}"
   # Recreate every time: the bind mounts point into current/, which each deploy
   # replaces, and compose does not notice changed config files on its own.
   compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
-    -f "$DIR/current/compose.yaml" up -d --force-recreate "${SERVICES[@]}"
+    -f "$DIR/current/compose.yaml" up -d --force-recreate "${services[@]}"
 }
 
 healthy() { # every service answers
@@ -195,7 +210,9 @@ healthy() { # every service answers
     # Grafana migrates its database on the first start; on NAS disks that
     # takes several minutes.
     check "http://$address:3000/api/health" 600 &&
-    check "http://$address:3100/ready"
+    check "http://$address:3100/ready" || return 1
+  [ -d "$DIR/current/umami" ] || return 0
+  check "http://$address:3001/healthz" && check "http://$address:3002/api/heartbeat"
 }
 
 record() { # success(0|1) -> result of an unattended deploy, for the alert
@@ -215,7 +232,7 @@ rollback() {
   rm -rf "$DIR/failed"
   mv "$DIR/current" "$DIR/failed"
   mv "$DIR/previous" "$DIR/current"
-  start
+  start || log "not every service started"
   healthy || fail "previous/ does not answer either"
   record 0
   fail "deploy failed and was rolled back; the failed version is in $DIR/failed"
@@ -238,12 +255,13 @@ if [ "$UNATTENDED" = 1 ] && [ "$commit" = "$(deployed_commit)" ]; then
 fi
 if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
 ensure_alert_secrets
+ensure_umami_secrets
 log "deploying $REPO monitoring/ at $commit"
 fetch "$commit"
 
-start
+start || rollback
 healthy || rollback
 
 printf '%s %s\n' "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$DIR/DEPLOYED"
 record 1
-log "done; Grafana: http://$(tailscale_address || true):3000 in the tailnet"
+log "done; in the tailnet: Grafana http://$(tailscale_address || true):3000, Umami http://$(tailscale_address || true):3002"

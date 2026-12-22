@@ -29,7 +29,10 @@ def all_rules() -> list[dict[str, Any]]:
 def test_deploy_script_starts_every_service() -> None:
     # The privacy statement names the NAS as storage of access logs (2026-12-20).
     script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
-    assert "SERVICES=(prometheus pushgateway blackbox loki grafana)" in script
+    line = next(x for x in script.splitlines() if x.startswith("SERVICES=("))
+    listed = line.removeprefix("SERVICES=(").removesuffix(")").split()
+    compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    assert sorted(listed) == sorted(compose["services"])
 
 
 def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(

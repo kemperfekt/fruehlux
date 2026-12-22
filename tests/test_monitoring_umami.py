@@ -1,0 +1,63 @@
+"""Checks for Umami in the monitoring stack (ADR-0038)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent / "monitoring"
+COMPOSE: dict[str, Any] = yaml.safe_load(
+    (ROOT / "compose.yaml").read_text(encoding="utf-8")
+)
+SERVICES: dict[str, Any] = COMPOSE["services"]
+
+
+def test_umami_and_database_have_no_way_out() -> None:
+    assert COMPOSE["networks"]["umami"]["internal"] is True
+    for name in ("umami", "umami-db"):
+        assert SERVICES[name]["networks"] == ["umami"]
+        assert "ports" not in SERVICES[name]
+    # The filter must not reach the other services.
+    assert "default" not in SERVICES["umami-filter"]["networks"]
+
+
+def test_filter_passes_only_the_counting_address() -> None:
+    config = (ROOT / "umami" / "filter.conf").read_text(encoding="utf-8")
+    counting = config.split("listen 8081;")[1].split("listen 8082;")[0]
+    locations = re.findall(r"location (.+) \{", counting)
+    assert locations == ["= /healthz", "= /api/send", "/"]
+    assert counting.count("proxy_pass ") == 1
+    assert "proxy_pass_request_headers off;" in counting
+    assert "CF-IPCountry XX" in counting
+    assert "access_log off;" in counting
+
+
+def test_filter_starts_after_the_default_password_is_replaced() -> None:
+    assert SERVICES["umami-filter"]["depends_on"] == {
+        "umami-maintenance": {"condition": "service_healthy"}
+    }
+    script = (ROOT / "umami" / "maintain.sh").read_text(encoding="utf-8")
+    assert script.index("setup.sql") < script.index("touch /tmp/ready")
+
+
+def test_missing_umami_secrets_do_not_stop_the_other_services() -> None:
+    # Compose refuses the whole file if a variable marked with :? is missing.
+    text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert not re.search(r"\$\{UMAMI_\w+:\?", text)
+    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    for name in set(re.findall(r"\$\{(UMAMI_\w+)", text)):
+        assert name in script
+
+
+def test_records_are_deleted_after_90_days_and_watched() -> None:
+    sql = (ROOT / "umami" / "retention.sql").read_text(encoding="utf-8")
+    assert "interval '90 days'" in sql
+    assert sql.index("INSERT INTO totals.monthly") < sql.index("DELETE FROM %I.%I")
+    script = (ROOT / "umami" / "maintain.sh").read_text(encoding="utf-8")
+    alerts = ROOT / "grafana" / "provisioning" / "alerting" / "applications.yaml"
+    metric = "fruehlux_umami_maintenance_timestamp_seconds"
+    assert metric in script
+    assert metric in alerts.read_text(encoding="utf-8")
