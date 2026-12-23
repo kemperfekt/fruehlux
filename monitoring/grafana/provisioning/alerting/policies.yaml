@@ -1,5 +1,6 @@
 # Every alert goes to Pushover, grouped by rule, repeated twice a day while it
-# keeps firing. The heartbeat goes to healthchecks.io every five minutes.
+# keeps firing; expiring keys leave 14 days, so they repeat every three days.
+# The heartbeat goes to healthchecks.io every five minutes.
 apiVersion: 1
 policies:
   - orgId: 1
@@ -15,3 +16,7 @@ policies:
         group_wait: 0s
         group_interval: 1m
         repeat_interval: 5m
+      - receiver: pushover
+        object_matchers:
+          - ["pace", "=", "slow"]
+        repeat_interval: 72h

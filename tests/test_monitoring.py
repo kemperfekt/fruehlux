@@ -157,7 +157,7 @@ def test_every_alert_goes_to_pushover() -> None:
 
 
 def all_rules() -> list[dict]:
-    files = ("rules.yaml", "applications.yaml")
+    files = ("rules.yaml", "applications.yaml", "keys.yaml")
     groups = [
         g
         for f in files
@@ -185,6 +185,18 @@ def test_silent_cluster_alerts() -> None:
         r for g in rules["groups"] for r in g["rules"] if r["uid"] == "cluster-silent"
     )
     assert rule["noDataState"] == "Alerting"
+
+
+def test_expiring_keys_alert_14_days_ahead_every_three_days() -> None:
+    rule = next(r for r in all_rules() if r["uid"] == "key-expiry")
+    limit = rule["data"][1]["model"]["conditions"][0]["evaluator"]
+    assert limit == {"type": "lt", "params": [14]}
+    assert "$labels.key" in rule["annotations"]["summary"]
+    policies = yaml.safe_load((ALERTING / "policies.yaml").read_text(encoding="utf-8"))
+    route = policies["policies"][0]["routes"][1]
+    assert route["receiver"] == "pushover"
+    assert route["object_matchers"] == [["pace", "=", rule["labels"]["pace"]]]
+    assert route["repeat_interval"] == "72h"
 
 
 def test_deploy_asks_for_alert_secrets() -> None:
