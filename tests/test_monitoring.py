@@ -199,6 +199,11 @@ def test_expiring_keys_alert_14_days_ahead_every_three_days() -> None:
     assert route["repeat_interval"] == "72h"
 
 
+def test_missing_key_dates_alert_too() -> None:
+    rule = next(r for r in all_rules() if r["uid"] == "key-check-missing")
+    assert rule["noDataState"] == "Alerting"
+
+
 def test_deploy_asks_for_alert_secrets() -> None:
     script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
     assert "ensure_alert_secrets" in script
