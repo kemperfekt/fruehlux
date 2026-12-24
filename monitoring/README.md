@@ -18,7 +18,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 - Images pinned by tag and digest; Dependabot proposes updates.
 - Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
 - Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, and Umami only through its filter, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
-- Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract).
+- Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract). Exception: the expiry dates of keys, `key_`, pushed by kemperfekt/Attention-Matters with the key's display name as label, never a value.
 - Applications push their figures from their own workflows (ADR-0034). A workflow joins the tailnet as an ephemeral node under `tag:metrics`, which reaches only ports 9090 and 9091 on the NAS. Set-up per repository: in Tailscale, a trust credential (OpenID Connect, issuer `https://token.actions.githubusercontent.com`, subject of the repository's `main` branch, scope *Auth keys: write*, tag `tag:metrics` only); its client ID in the repository variable `TAILSCALE_METRICS_CLIENT_ID`, the NAS's tailnet address in `NAS_TAILNET_ADDRESS`. fruehlux's own figures come from the workflow *Outcome figures*.
 
 ## Deploy on the NAS
@@ -58,7 +58,7 @@ Set up once, as the administrator in DSM:
 
 ## Alerts
 
-Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platform) and `applications.yaml` (the applications' figures and probes) every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
+Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platform), `applications.yaml` (the applications' figures and probes) and `keys.yaml` (expiring keys) every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
 
 | Rule | Fires when |
 | --- | --- |
@@ -70,6 +70,8 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
 | Monitoring deploy failed | the daily deployment rolled back because a service did not answer |
 | Monitoring deploy not running | the daily deployment has not reported for more than 26 hours |
+| Key expires soon | a key or token expires in less than 14 days, or has expired; repeated every three days |
+| Key expiry check not running | the daily check has not reported for more than 50 hours |
 | WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |

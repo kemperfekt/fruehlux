@@ -53,7 +53,7 @@ flowchart LR
   server -->|F6 image pull| ghcr
   apps -->|F3 HTTPS| openai[OpenAI API]
   server -->|F13 metrics and logs push| nas
-  appci[CI runs: fruehlux, dogbot, klarflux, sites] -->|F14 tag:metrics, push and read figures| nas
+  appci[CI runs: fruehlux, dogbot, klarflux, sites, Attention-Matters] -->|F14 tag:metrics, push and read figures| nas
   server -->|F18 page views| nas
   owner -->|F15 SSH| nas
   nas -->|F17 daily pull of monitoring/, public| repo
@@ -79,7 +79,7 @@ flowchart LR
 | F11 | Application repositories → images on GHCR | Data flow | Other repository → platform supply chain |
 | F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
 | F13 | Cluster → NAS: metrics by remote write, logs by Loki push (ADR-0034, live since 2026-12-20) | Data flow | Server → tailnet → home network |
-| F14 | CI runs of the applications → NAS under `tag:metrics` (ADR-0034, live since 2026-12-20): fruehlux, dogbot and klarflux push `outcome_` figures to the Pushgateway; the sites workflow reads an allowlist of figures from Prometheus and publishes them as a pull request | Data flow | GitHub Actions → tailnet → home network |
+| F14 | CI runs of the applications → NAS under `tag:metrics` (ADR-0034, live since 2026-12-20): fruehlux, dogbot and klarflux push `outcome_` figures to the Pushgateway; the sites workflow reads an allowlist of figures from Prometheus and publishes them as a pull request; Attention-Matters pushes the expiry dates of keys, names and dates only | Data flow | GitHub Actions → tailnet → home network |
 | F15 | Owner device → NAS (SSH) | Data flow | Home network, tailnet → NAS |
 | F16 | Claude Code container on the NAS → GitHub, model API, package registry (planned) | Data flow | NAS → internet |
 | F17 | NAS → GitHub: a scheduled task fetches the latest version of `monitoring/` from `main` every day and deploys it as root (ADR-0036) | Data flow | Internet → NAS |
@@ -151,5 +151,5 @@ flowchart LR
 
 ## 4. Did we do a good job?
 
-- **Last review:** 2026-12-22, reason: Umami next to the monitoring stack (F18, T25 to T27, ADR-0038); before that, the NAS deploys the monitoring stack itself (F17, T24, ADR-0036); before that, figures of the applications under `tag:metrics` (F14, T17). First version 2026-12-18 (kemperfekt/Attention-Matters#34).
+- **Last review:** 2026-12-24, reason: expiry dates of keys pushed by Attention-Matters (F14, T17 unchanged); before that, Umami next to the monitoring stack (F18, T25 to T27, ADR-0038); before that, the NAS deploys the monitoring stack itself (F17, T24, ADR-0036); before that, figures of the applications under `tag:metrics` (F14, T17). First version 2026-12-18 (kemperfekt/Attention-Matters#34).
 - **Pull requests** answer: "Does this change the threat model?"

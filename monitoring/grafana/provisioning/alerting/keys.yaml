@@ -1,0 +1,70 @@
+# Alert rules on expiring keys and tokens, provisioned from files (ADR-0034);
+# changes in the UI are not kept. The dates come from a daily workflow in the
+# private repository kemperfekt/Attention-Matters.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: keys
+  folder: fruehlux
+  interval: 1m
+  rules:
+  - uid: key-expiry
+    title: Key expires soon
+    condition: B
+    for: 5m
+    labels:
+      pace: slow
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: '{{ $labels.key }} expires in less than 14 days or has expired. Renew it: https://github.com/kemperfekt/Attention-Matters/issues/102'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (key_expiry_timestamp_seconds - time()) / 86400
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 14
+  - uid: key-check-missing
+    title: Key expiry check not running
+    condition: B
+    for: 1h
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The daily check of expiring keys has not reported for more than 50 hours; new expiry dates do not arrive.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (time() - key_check_run_timestamp_seconds) / 3600
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 50
