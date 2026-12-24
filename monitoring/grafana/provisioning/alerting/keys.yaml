@@ -43,10 +43,10 @@ groups:
     title: Key expiry check not running
     condition: B
     for: 1h
-    noDataState: OK
+    noDataState: Alerting
     execErrState: Error
     annotations:
-      summary: The daily check of expiring keys has not reported for more than 50 hours; new expiry dates do not arrive.
+      summary: The daily check of expiring keys has not reported for more than 50 hours, or its data is gone; new expiry dates do not arrive.
     data:
     - refId: A
       relativeTimeRange:

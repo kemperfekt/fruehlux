@@ -71,7 +71,7 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | Monitoring deploy failed | the daily deployment rolled back because a service did not answer |
 | Monitoring deploy not running | the daily deployment has not reported for more than 26 hours |
 | Key expires soon | a key or token expires in less than 14 days, or has expired; repeated every three days |
-| Key expiry check not running | the daily check has not reported for more than 50 hours |
+| Key expiry check not running | the daily check has not reported for more than 50 hours, or its data has been missing entirely for an hour |
 | WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
