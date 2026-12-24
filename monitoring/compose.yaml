@@ -132,7 +132,7 @@ services:
   # deploy.sh makes sure they exist.
   umami-db:
     <<: *hardening
-    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     user: postgres
     environment:
       POSTGRES_DB: umami
@@ -185,7 +185,7 @@ services:
   # default network to report each run to the Pushgateway.
   umami-maintenance:
     <<: *hardening
-    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     user: postgres
     init: true
     entrypoint: [/bin/sh, /maintenance/maintain.sh]
@@ -218,7 +218,7 @@ services:
   # Starts after the maintenance has replaced Umami's default password.
   umami-filter:
     <<: *hardening
-    image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    image: nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
     volumes:
       - ./umami/filter.conf:/etc/nginx/conf.d/default.conf:ro
     tmpfs:
