@@ -47,7 +47,7 @@ def test_missing_umami_secrets_do_not_stop_the_other_services() -> None:
     # Compose refuses the whole file if a variable marked with :? is missing.
     text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
     assert not re.search(r"\$\{UMAMI_\w+:\?", text)
-    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    script = (ROOT / "deploy-env.sh").read_text(encoding="utf-8")
     for name in set(re.findall(r"\$\{(UMAMI_\w+)", text)):
         assert name in script
 
