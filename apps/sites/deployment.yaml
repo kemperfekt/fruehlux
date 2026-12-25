@@ -9,6 +9,7 @@ metadata:
   annotations:
     checkov.io/skip1: CKV_K8S_14=The tag is set by kustomize (images in kustomization.yaml)
     checkov.io/skip2: CKV_K8S_43=Tags are immutable and bumped by pull request; a digest would hide the version (ADR-0017)
+    checkov.io/skip3: CKV_K8S_15=The tag never changes its content, so a restart may use the image already on the node and does not depend on the registry
 spec:
   replicas: 1
   selector:
@@ -29,7 +30,7 @@ spec:
       containers:
         - name: sites
           image: ghcr.io/kemperfekt/sites
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
