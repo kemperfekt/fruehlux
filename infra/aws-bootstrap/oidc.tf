@@ -75,24 +75,6 @@ data "aws_iam_policy_document" "trust_apply" {
     }
     condition {
       test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_repo}:environment:production"]
-    }
-  }
-  # The same by ID; the statement above goes once this one is proven.
-  statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-    principals {
-      type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-    condition {
-      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:repository_owner_id"
       values   = [local.github_owner_id]
     }
