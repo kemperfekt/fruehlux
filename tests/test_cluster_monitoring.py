@@ -91,13 +91,26 @@ def test_network_policies_cover_both_agents_and_alloy_accepts_nothing() -> None:
     for policy in policies.values():
         assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
     assert "ingress" not in policies["alloy"]["spec"]
-    tailnet = [
-        r
-        for r in policies["alloy"]["spec"]["egress"]
-        if "to" in r and "ipBlock" in r["to"][0]
-    ]
-    assert len(tailnet) == 1
-    assert {p["port"] for p in tailnet[0]["ports"]} == {9090, 3100}
+    blocks = {
+        name: {
+            r["to"][0]["ipBlock"]["cidr"]: {p["port"] for p in r["ports"]}
+            for r in policy["spec"]["egress"]
+            if "ipBlock" in r.get("to", [{}])[0]
+        }
+        for name, policy in policies.items()
+    }
+    tailnet = "100.64.0.0/10"
+    assert blocks["alloy"].pop(tailnet) == {9090, 3100}
+    assert list(blocks["alloy"].values()) == [{6443, 10250}]
+    assert list(blocks["kube-state-metrics"].values()) == [{6443}]
+    assert blocks["alloy"].keys() == blocks["kube-state-metrics"].keys()
+    assert all(cidr.endswith("/32") for cidr in blocks["alloy"])
+
+
+def test_only_dns_may_go_anywhere() -> None:
+    for policy in documents("network-policy.yaml"):
+        for rule in policy["spec"]["egress"]:
+            assert rule.get("to") or {p["port"] for p in rule["ports"]} == {53}
 
 
 def test_endpoints_secret_is_encrypted() -> None:

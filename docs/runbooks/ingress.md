@@ -4,7 +4,7 @@ Public entry to the cluster (ADR-0018): fixed addresses, Traefik, cert-manager w
 
 ## Fixed addresses
 
-The addresses are the Terraform outputs `server_ipv4` and `server_ipv6` (workflow *Terraform*, job log of the apply). They do not change when the cluster is destroyed and recreated.
+The addresses are the Terraform outputs `server_ipv4` and `server_ipv6` (workflow *Terraform*, job log of the apply). They do not change when the cluster is destroyed and recreated. If the IPv4 address ever changes, update `platform/monitoring/network-policy.yaml` as well: it names the server.
 
 The addresses were adopted from the running server on 2026-12-10 (IPv4 `5.222.50.66`, IPv6 network `2a01:4f9:c015:fc02::/64`); the server links them in its `public_net`, so that a new server takes them.
 

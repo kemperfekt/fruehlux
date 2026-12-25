@@ -2,6 +2,11 @@
 # on the node, kube-state-metrics, and on the tailnet only Prometheus (9090)
 # and Loki (3100) on the NAS. kube-state-metrics may only be reached by Alloy
 # and may only reach DNS and the Kubernetes API.
+#
+# API and kubelet are named by the server's fixed address (infra/hetzner/ip.tf,
+# the A record of the websites). k3s checks a policy after it has replaced the
+# API's service address by this one, so the service address would not match.
+# When the server's address changes, change it here too.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -16,8 +21,9 @@ spec:
     - ports:
         - {port: 53, protocol: UDP}
         - {port: 53, protocol: TCP}
-    - ports:
-        - {port: 443, protocol: TCP}
+    - to:
+        - ipBlock: {cidr: 5.222.50.66/32}
+      ports:
         - {port: 6443, protocol: TCP}
         - {port: 10250, protocol: TCP}
     - to:
@@ -53,6 +59,7 @@ spec:
     - ports:
         - {port: 53, protocol: UDP}
         - {port: 53, protocol: TCP}
-    - ports:
-        - {port: 443, protocol: TCP}
+    - to:
+        - ipBlock: {cidr: 5.222.50.66/32}
+      ports:
         - {port: 6443, protocol: TCP}
