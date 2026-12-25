@@ -41,6 +41,9 @@ python3 tools/check_action_pins.py
 echo "== Encrypted files for the platform key"
 python3 tools/check_sops_recipients.py
 
+echo "== Traefik settings against the chart of the pinned k3s version"
+python3 tools/check_traefik_values.py
+
 echo "== Source files within 300 lines"
 python3 tools/check_file_size.py
 
