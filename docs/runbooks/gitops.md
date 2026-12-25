@@ -18,14 +18,14 @@ How applications reach the cluster ([ADR-0017](../architecture/adr/0017-gitops-w
 - **Roll back:** revert the bump pull request.
 - **Check DogBot before story 6:** `tailscale ssh root@fruehlux-k3s`, then `kubectl -n dogbot port-forward svc/dogbot 8000:80 &` and `curl -s localhost:8000/healthz` (answers `ok`).
 - **Start or stop DogBot:** set `replicas` in `apps/dogbot/deployment.yaml` to 1 or 0 by pull request.
-- **Change a secret:** update it in the environment `production`, run *Encrypt secrets*.
+- **Change a secret:** update it in the environment `production`, run *Encrypt secrets*. Its pull request also restarts DogBot, which reads its key only at start; the chat is away for a few seconds. Disable the old key only after the new pod answers.
 - **Rotate the platform key:** not automated yet; follow-up of ADR-0030.
 - **Upgrade Flux:** change the action pin and `FLUX_VERSION` in `.github/workflows/update-flux.yml` together; the merge starts the workflow, whose pull request waits for the owner.
 - **State:** `tailscale ssh root@fruehlux-k3s kubectl get gitrepositories,kustomizations -A` shows whether every sync is `Ready`.
 
 ## After recreating the cluster
 
-Nothing to do: the apply job installs the platform key and fails unless every Flux Kustomization is `Ready` within ten minutes. Its log shows the state of every Kustomization.
+Nothing to do: the apply job installs the platform key and fails unless every Flux Kustomization has reconciled with it and is `Ready` within ten minutes. Its log shows the state of every Kustomization.
 
 ## Typical failures
 

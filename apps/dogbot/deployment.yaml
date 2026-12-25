@@ -21,8 +21,8 @@ spec:
       labels:
         app: dogbot
       annotations:
-        # Change this date after a new secret is encrypted: the pod restarts and
-        # reads the new value (environment variables are read only at start).
+        # Set by tools/encrypt_secrets.sh with every new secret: the pod restarts
+        # and reads the new value (environment variables are read only at start).
         fruehlux/secrets-updated: "2026-12-20"
     spec:
       automountServiceAccountToken: false

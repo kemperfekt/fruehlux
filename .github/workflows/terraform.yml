@@ -130,14 +130,19 @@ jobs:
           terraform apply -no-color -lock-timeout=2m tfplan
       # ADR-0028/ADR-0030: unseal the platform's SOPS key with KMS, install it
       # in the cluster over Tailscale SSH, and fail unless Flux reports every
-      # Kustomization Ready. Skipped until the key has been sealed once.
+      # Kustomization Ready. Skipped until the key has been sealed once; after
+      # that a missing client ID is an error, not a reason to skip.
       - name: Check for the sealed platform key
         id: key
         if: steps.setup.outputs.ready == 'true'
         env:
           CI_CLIENT_ID: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
         run: |
-          if [ -f infra/hetzner/sops-age-key.sops.json ] && [ -n "$CI_CLIENT_ID" ]; then
+          if [ -f infra/hetzner/sops-age-key.sops.json ]; then
+            if [ -z "$CI_CLIENT_ID" ]; then
+              echo "::error::The platform key is sealed, but the variable TAILSCALE_CI_CLIENT_ID is missing; key not installed, Flux not checked."
+              exit 1
+            fi
             echo "sealed=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Platform key not sealed yet (docs/runbooks/gitops.md); skipping its installation."
