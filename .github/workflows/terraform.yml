@@ -3,12 +3,13 @@ name: Terraform
 # Plan on pull requests, apply after merge (ADR-0014). Pull request plans use
 # credentials that can only read; apply runs on main in the GitHub environment
 # "production", whose credentials can change infrastructure.
+#
+# Plan is a required check (.github/rulesets/), so it reports on every pull
+# request, without a paths filter: a required check that never runs would block
+# the merge. Without a change to the infrastructure it ends at once.
 
 on:
   pull_request:
-    paths:
-      - infra/hetzner/**
-      - .github/workflows/terraform.yml
   push:
     branches: [main]
     paths:
@@ -21,7 +22,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: terraform-hetzner
+  # One apply at a time. Pull requests have groups of their own: in a shared
+  # one, a newer run would cancel a waiting plan or even a waiting apply.
+  group: terraform-hetzner${{ github.event_name == 'pull_request' && format('-pr-{0}', github.event.number) || '' }}
   cancel-in-progress: false
 
 env:
@@ -31,7 +34,7 @@ env:
 jobs:
   plan:
     name: Plan
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,19 +45,16 @@ jobs:
       TAILSCALE_AUDIENCE: api.tailscale.com/${{ vars.TAILSCALE_PLAN_CLIENT_ID }}
       AWS_ROLE: ${{ vars.AWS_PLAN_ROLE_ARN }}
     steps:
-      - name: Check setup
-        id: setup
-        run: |
-          if [ -z "$HCLOUD_TOKEN" ] || [ -z "$TAILSCALE_OAUTH_CLIENT_ID" ] || [ -z "$AWS_ROLE" ]; then
-            echo "::notice::Credentials are not set up yet (docs/runbooks/cluster.md); skipping the plan."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+      # The merge commit and its parents: the first one is the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.setup.outputs.ready == 'true'
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Decide whether a plan is needed
+        id: setup
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: tools/plan_needed.sh HEAD^1 HEAD >> "$GITHUB_OUTPUT"
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         if: steps.setup.outputs.ready == 'true'
         with:
