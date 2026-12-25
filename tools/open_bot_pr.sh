@@ -13,15 +13,25 @@ if [ -z "$(git status --porcelain)" ]; then
   exit 0
 fi
 if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-  echo "Branch $branch exists already; its pull request is still open."
-  exit 0
+  states="$(gh pr list --head "$branch" --state all --json state --jq '.[].state')"
+  if grep -qx OPEN <<<"$states"; then
+    echo "Branch $branch exists already; its pull request is still open."
+    exit 0
+  fi
+  if [ -n "$states" ]; then
+    # Closed on purpose, or merged and reverted: opening it again every run
+    # would ignore that decision, staying silent would hide the standstill.
+    echo "::warning::Branch $branch exists, but its pull request is closed. Delete the branch to have it opened again."
+    exit 0
+  fi
+  echo "Branch $branch exists without a pull request, an earlier run stopped halfway; opening it now."
+else
+  git switch -c "$branch"
+  git add -A
+  git -c user.name=kemperfekt -c user.email=206081446+kemperfekt@users.noreply.github.com \
+    commit -q -m "$title"
+  git push -q origin "$branch"
 fi
-
-git switch -c "$branch"
-git add -A
-git -c user.name=kemperfekt -c user.email=206081446+kemperfekt@users.noreply.github.com \
-  commit -q -m "$title"
-git push -q origin "$branch"
 url="$(gh pr create --base main --head "$branch" --title "$title" --body "$body")"
 echo "Opened $url"
 if [ "$auto" = "--auto-merge" ]; then

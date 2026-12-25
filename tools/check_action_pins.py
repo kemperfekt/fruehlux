@@ -13,7 +13,11 @@ import re
 import sys
 from pathlib import Path
 
-USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(?P<ref>[^\s#]+)\s*(?:#\s*(?P<comment>\S.*))?$")
+# YAML also accepts the key in quotes and with spaces before the colon.
+KEY = r"""(?:uses|"uses"|'uses')\s*:(?=\s|$)"""
+USES = re.compile(rf"^\s*(?:-\s+)*{KEY}(?P<value>.*)$")
+VALUE = re.compile(r"^\s*(?P<ref>[^\s#]+)\s*(?:#\s*(?P<comment>\S.*))?$")
+INLINE = re.compile(rf"^\s*(?:-\s+)*\{{(?:.*,)?\s*{KEY}")
 PINNED = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 
 
@@ -21,8 +25,15 @@ def violations(text: str) -> list[str]:
     """Return a message for every unpinned third-party action in a workflow text."""
     found = []
     for number, line in enumerate(text.splitlines(), start=1):
-        match = USES.match(line)
+        if INLINE.match(line):
+            found.append(f"line {number}: write uses: on a line of its own")
+            continue
+        uses = USES.match(line)
+        if not uses:
+            continue
+        match = VALUE.match(uses.group("value"))
         if not match:
+            found.append(f"line {number}: the action must follow uses: on the same line")
             continue
         ref = match.group("ref").strip("'\"")
         if ref.startswith(("./", "docker://")):
