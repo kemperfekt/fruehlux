@@ -35,7 +35,7 @@ Every later deployment uses the copy on the NAS:
 sudo bash /volume1/docker/fruehlux-monitoring/current/deploy.sh
 ```
 
-The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters; the Pushover user key, app token and healthchecks.io ping URL and the Umami admin password from 1Password, asked once each; Umami's other secrets are generated), starts the stack and checks Prometheus, Pushgateway, Grafana, Loki and Umami. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit of the latest change to `monitoring/` and the time. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
+The script takes `monitoring/` from the latest commit on `main`, keeps the previous version in `previous/`, writes `.env` once (bind address, Grafana password asked once, at least 16 characters, no spaces, quotes, backslashes, `$`, `#` or backticks; the Pushover user key, app token and healthchecks.io ping URL and the Umami admin password from 1Password, asked once each; Umami's other secrets are generated on the first installation; if one is lost later, the script stops, because the existing database only opens with the old value), starts the stack and checks Prometheus, Pushgateway, blackbox exporter, Grafana, Loki and Umami. The bind address is the Tailscale address if it is on a network interface, otherwise `127.0.0.1`: Tailscale on Synology runs in userspace networking mode by default, has no interface and forwards tailnet connections to `127.0.0.1`, which also keeps the ports closed to the home network. `DEPLOYED` records the commit of the latest change to `monitoring/` and the time. Loki started on 2026-12-20, after the privacy statement named the NAS as a storage location of access logs (ADR-0034); `--with-loki` is still accepted and changes nothing.
 
 ### Daily deployment (ADR-0036)
 
@@ -62,21 +62,21 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 
 | Rule | Fires when |
 | --- | --- |
-| Website not reachable | a public address has not answered for 5 minutes |
+| Website not reachable | a public address has not answered for 5 minutes, or the probes deliver no results at all |
 | Certificate expires soon | a certificate is valid for less than 14 days, so its renewal failed |
 | No data from the cluster | no server metrics have arrived for 10 minutes |
 | Server memory low | less than 10 % memory is available for 10 minutes |
 | Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
 | Monitoring deploy failed | the daily deployment rolled back because a service did not answer |
-| Monitoring deploy not running | the daily deployment has not reported for more than 26 hours |
+| Monitoring deploy not running | the daily deployment has not reported for more than 26 hours, or its data has been missing entirely for an hour |
 | Key expires soon | a key or token expires in less than 14 days, or has expired; repeated every three days |
 | Key expiry check not running | the daily check has not reported for more than 50 hours, or its data has been missing entirely for an hour |
 | WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
-| WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days |
-| Klarflux daily run missing | the daily run has not pushed its figures for more than 26 hours (failed or not started) |
-| Web analytics clean-up overdue | deletion after 90 days and the dump have not succeeded for more than 26 hours |
+| WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days, or its data has been missing entirely for an hour |
+| Klarflux daily run missing | the daily run has not pushed its figures for more than 26 hours (failed or not started), or they have been missing entirely for an hour |
+| Web analytics clean-up overdue | deletion after 90 days and the dump have not succeeded for more than 26 hours, or their data has been missing entirely for an hour |
 | Klarflux sorted out too many wrongly | the latest weekly sample found more than 1 in 20 postings sorted out wrongly (klarflux quality goal Q6) |
 
 An outage of the NAS itself silences every rule. The dead man's switch covers that (ADR-0034): the rule *Heartbeat* fires as long as Prometheus and Grafana work and pings a check on healthchecks.io every five minutes; if the pings stop for ten minutes, healthchecks.io alerts through Pushover.

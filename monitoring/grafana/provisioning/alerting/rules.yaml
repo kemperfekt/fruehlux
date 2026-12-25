@@ -10,10 +10,10 @@ groups:
     title: Website not reachable
     condition: B
     for: 5m
-    noDataState: OK
+    noDataState: Alerting
     execErrState: Error
     annotations:
-      summary: '{{ $labels.instance }} has not answered for 5 minutes.'
+      summary: '{{ if $labels.instance }}{{ $labels.instance }} has not answered for 5 minutes.{{ else }}No probe results: the check of the websites itself is not running.{{ end }}'
     data:
     - refId: A
       relativeTimeRange:
@@ -213,7 +213,7 @@ groups:
     title: Monitoring deploy not running
     condition: B
     for: 1h
-    noDataState: OK
+    noDataState: Alerting
     execErrState: Error
     annotations:
       summary: The daily deployment on the NAS has not reported for more than 26 hours (ADR-0036).

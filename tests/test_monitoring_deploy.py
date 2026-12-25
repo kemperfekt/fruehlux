@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent / "monitoring"
@@ -128,3 +129,96 @@ def test_failed_deploy_rolls_back_and_alerts() -> None:
     assert "fruehlux_monitoring_deploy_timestamp_seconds" in missing
     assert "fruehlux_monitoring_deploy_success" in script
     assert "fruehlux_monitoring_deploy_timestamp_seconds" in script
+
+
+# Runs the functions of deploy.sh without its main part.
+FUNCTIONS = (ROOT / "deploy.sh").read_text(encoding="utf-8").split('\nmkdir -p "$DIR"')[0]
+
+
+def run_functions(tmp_path: Path, commands: str) -> subprocess.CompletedProcess[str]:
+    script = tmp_path / "functions.sh"
+    script.write_text(f"{FUNCTIONS}\n{commands}\n", encoding="utf-8")
+    return subprocess.run(
+        ["bash", str(script)],
+        env={"PATH": "/usr/bin:/bin", "MONITORING_DIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+        cwd=tmp_path,
+    )
+
+
+def test_env_is_read_as_text_and_never_run(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text(
+        "BIND_ADDRESS=127.0.0.1\nGRAFANA_ADMIN_PASSWORD=a b & $(touch ran) (\n",
+        encoding="utf-8",
+    )
+    result = run_functions(tmp_path, "env_value BIND_ADDRESS")
+    assert result.stdout == "127.0.0.1\n"
+    assert result.stderr == ""
+    assert not (tmp_path / "ran").exists()
+    assert '. "$DIR/.env"' not in FUNCTIONS
+
+
+@pytest.mark.parametrize("character", [" ", "$", "#", "'", '"', "`", "\\"])
+def test_password_that_compose_would_change_is_refused(
+    tmp_path: Path, character: str
+) -> None:
+    (tmp_path / "password").write_text(f"sixteen{character}characters", "utf-8")
+    result = run_functions(
+        tmp_path,
+        'BIND_ADDRESS=127.0.0.1 GRAFANA_ADMIN_PASSWORD="$(cat password)"\nwrite_env',
+    )
+    assert result.returncode != 0
+    assert "must not contain" in result.stderr
+    assert not (tmp_path / ".env").exists()
+
+
+def test_ordinary_password_is_accepted(tmp_path: Path) -> None:
+    result = run_functions(
+        tmp_path,
+        "BIND_ADDRESS=127.0.0.1 GRAFANA_ADMIN_PASSWORD='Sixteen-chars.&(ok)!'\nwrite_env",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "PASSWORD=Sixteen-chars.&(ok)!\n" in (tmp_path / ".env").read_text("utf-8")
+
+
+@pytest.mark.parametrize(
+    ("docker", "message"),
+    [
+        ("echo fruehlux-monitoring_umami-data", "but Umami has data"),
+        ("return 1", "cannot list the Docker volumes"),
+    ],
+)
+def test_lost_umami_keys_are_not_replaced(
+    tmp_path: Path, docker: str, message: str
+) -> None:
+    env = "UMAMI_ADMIN_PASSWORD=sixteen-characters\nUMAMI_DB_PASSWORD=kept\n"
+    (tmp_path / ".env").write_text(env, encoding="utf-8")
+    result = run_functions(
+        tmp_path, f"docker() {{ {docker}; }}\nensure_umami_secrets"
+    )
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == env
+
+
+def test_new_installation_generates_umami_keys(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text(
+        "UMAMI_ADMIN_PASSWORD=sixteen-characters\n", encoding="utf-8"
+    )
+    result = run_functions(tmp_path, "docker() { :; }\nensure_umami_secrets")
+    assert result.returncode == 0, result.stderr
+    names = [x.split("=")[0] for x in (tmp_path / ".env").read_text("utf-8").split()]
+    assert {"UMAMI_DB_PASSWORD", "UMAMI_APP_SECRET", "UMAMI_TWO_FACTOR_KEY"} <= set(
+        names
+    )
+
+
+def test_health_check_covers_blackbox_and_no_request_hangs() -> None:
+    healthy = FUNCTIONS.split("\nhealthy() {")[1].split("\n}")[0]
+    assert "check_blackbox" in healthy
+    calls = [x for x in FUNCTIONS.splitlines() if "curl -" in x]
+    assert calls
+    assert all("--max-time" in x for x in calls), calls
