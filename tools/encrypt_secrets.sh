@@ -7,7 +7,8 @@
 #   OPENAI_API_KEY   DogBot's model key
 #   GHCR_PULL_TOKEN     optional: classic token with read:packages, only while the
 #                       DogBot image is private; without it no pull secret is written
-# Writes encrypted files under apps/dogbot/ and lists them in its kustomization.
+# Writes encrypted files under apps/dogbot/, lists them in its kustomization and
+# renews the annotation in its deployment, so that the pod restarts.
 # Plain values only ever exist in a private temporary directory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -66,5 +67,13 @@ for file in "${files[@]}"; do
   grep -q -- "- $file" "$app/kustomization.yaml" ||
     sed -i "/^  - network-policy.yaml$/a\\  - $file" "$app/kustomization.yaml"
 done
+
+# DogBot reads its key only at start; a new value here restarts it.
+stamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+sed -i "s|^\( *fruehlux/secrets-updated: \).*|\1\"$stamp\"|" "$app/deployment.yaml"
+grep -q "secrets-updated: \"$stamp\"" "$app/deployment.yaml" || {
+  echo "::error::$app/deployment.yaml has no annotation fruehlux/secrets-updated"
+  exit 1
+}
 
 echo "Encrypted secrets written for recipient $(sed -n 's/^ *age: //p' .sops.yaml)"

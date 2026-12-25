@@ -45,12 +45,37 @@ wait_for_server() {
   echo "Server $host is reachable and runs Flux."
 }
 
+private_directory() { # sets tmp, removed when the script ends
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  chmod 700 "$tmp"
+}
+
+# Reads "kubectl get kustomizations -o json" and names every Kustomization that
+# is not Ready or has not yet handled the latest reconcile request, so that a
+# Ready from before the request does not count.
+pending() {
+  python3 -c '
+import json, sys
+items = json.load(sys.stdin)["items"]
+if not items:
+    print("no Kustomization found")
+for item in items:
+    status = item.get("status", {})
+    if item.get("spec", {}).get("suspend"):
+        continue
+    asked = item["metadata"].get("annotations", {}).get("reconcile.fluxcd.io/requestedAt")
+    ready = any(
+        c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", [])
+    )
+    if not ready or (asked and status.get("lastHandledReconcileAt") != asked):
+        print(item["metadata"]["name"])'
+}
+
 case "${1:-}" in
   seal)
     wait_for_server
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    chmod 700 "$tmp"
+    private_directory
     on_server "k3s kubectl -n flux-system get secret sops-age -o jsonpath='{.data.age\.agekey}'" |
       base64 -d > "$tmp/key"
     grep -q '^AGE-SECRET-KEY-' "$tmp/key" || { echo "::error::sops-age holds no age key"; exit 1; }
@@ -60,18 +85,23 @@ case "${1:-}" in
     ;;
   install)
     wait_for_server
-    sops --decrypt --input-type json --output-type binary "$sealed" |
-      on_server "k3s kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/dev/stdin --dry-run=client -o yaml | k3s kubectl apply -f -"
+    # Checked before anything reaches the cluster: in a pipe, a failed
+    # decryption would replace the key there with an empty one.
+    private_directory
+    sops --decrypt --input-type json --output-type binary "$sealed" > "$tmp/key"
+    grep -q '^AGE-SECRET-KEY-' "$tmp/key" || { echo "::error::$sealed holds no age key"; exit 1; }
+    on_server "set -o pipefail; k3s kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/dev/stdin --dry-run=client -o yaml | k3s kubectl apply -f -" < "$tmp/key"
     on_server "k3s kubectl -n flux-system annotate kustomizations --all reconcile.fluxcd.io/requestedAt=\"\$(date +%s)\" --overwrite" >/dev/null
     echo "Installed the platform key and asked Flux to reconcile."
     ;;
   wait)
     wait_for_server
     end=$((SECONDS + deadline_s))
-    until on_server "k3s kubectl -n flux-system wait kustomizations --all --for=condition=Ready --timeout=30s" >/dev/null 2>&1; do
+    until state="$(on_server "k3s kubectl -n flux-system get kustomizations -o json" 2>/dev/null)" &&
+      waiting="$(pending <<<"$state" 2>/dev/null)" && [ -z "$waiting" ]; do
       if [ "$SECONDS" -ge "$end" ]; then
         on_server "k3s kubectl get kustomizations -A"
-        echo "::error::Flux Kustomizations not Ready after ${deadline_s}s"
+        echo "::error::Flux Kustomizations not Ready after ${deadline_s}s: ${waiting:-state unknown}" | tr '\n' ' '
         exit 1
       fi
       sleep 15
