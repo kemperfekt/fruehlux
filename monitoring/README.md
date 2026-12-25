@@ -6,6 +6,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | --- | --- |
 | `compose.yaml` | Services, pinned images, limits, hardening |
 | `deploy.sh` | Deployment on the NAS: download, `.env` on first run, start, health check; `--unattended` for the daily task with rollback (ADR-0036) |
+| `deploy-env.sh` | Part of `deploy.sh`: bind address and secrets in `.env` |
 | `example.env` | Template for the git-ignored `.env` on the NAS |
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
 | `blackbox/blackbox.yml` | Probe modules for the public addresses and WuffChat's AI notice |
@@ -26,7 +27,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 Over SSH as the administrator, the first time:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/kemperfekt/fruehlux/main/monitoring/deploy.sh -o /tmp/deploy.sh && sudo bash /tmp/deploy.sh
+curl -fsSL https://codeload.github.com/kemperfekt/fruehlux/tar.gz/main | tar -xz -C /tmp fruehlux-main/monitoring && sudo bash /tmp/fruehlux-main/monitoring/deploy.sh
 ```
 
 Every later deployment uses the copy on the NAS:

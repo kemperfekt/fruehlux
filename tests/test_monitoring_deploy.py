@@ -54,7 +54,7 @@ def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(
 
 
 def test_deploy_script_binds_only_to_loopback_or_tailscale() -> None:
-    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    script = (ROOT / "deploy-env.sh").read_text(encoding="utf-8")
     assert (
         r'[[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]' in script
     )
@@ -133,9 +133,11 @@ def test_failed_deploy_rolls_back_and_alerts() -> None:
 
 # Runs the functions of deploy.sh without its main part.
 FUNCTIONS = (ROOT / "deploy.sh").read_text(encoding="utf-8").split('\nmkdir -p "$DIR"')[0]
+ENV_FUNCTIONS = (ROOT / "deploy-env.sh").read_text(encoding="utf-8")
 
 
 def run_functions(tmp_path: Path, commands: str) -> subprocess.CompletedProcess[str]:
+    (tmp_path / "deploy-env.sh").write_text(ENV_FUNCTIONS, encoding="utf-8")
     script = tmp_path / "functions.sh"
     script.write_text(f"{FUNCTIONS}\n{commands}\n", encoding="utf-8")
     return subprocess.run(

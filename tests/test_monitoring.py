@@ -219,7 +219,7 @@ def test_overdue_alerts_fire_when_the_data_is_missing_entirely() -> None:
 
 
 def test_deploy_asks_for_alert_secrets() -> None:
-    script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
+    script = (ROOT / "deploy-env.sh").read_text(encoding="utf-8")
     assert "ensure_alert_secrets" in script
     assert "^[A-Za-z0-9]{30}$" in script
     assert "HEALTHCHECKS_PING_URL" in script
