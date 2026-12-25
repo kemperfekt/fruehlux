@@ -13,4 +13,4 @@ resources:
   - counting.yaml
 images:
   - name: ghcr.io/kemperfekt/sites
-    newTag: main-20261225145103-4aee825
+    newTag: main-20261225162800-97ad991
