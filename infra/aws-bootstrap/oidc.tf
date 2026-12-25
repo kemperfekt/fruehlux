@@ -6,7 +6,15 @@ locals {
   # owner and repository IDs ("owner@id/repo@id"); this repository was created
   # on 2026-12-03. IDs survive renames, so a renamed or recreated repository
   # with the same name cannot assume the roles.
-  github_repo   = "kemperfekt@206081446/fruehlux@1481849521"
+  github_repo = "kemperfekt@206081446/fruehlux@1481849521"
+
+  # The same repository by its IDs only, whatever the account is called. The
+  # wildcard stands for the account name; it is safe only together with the
+  # conditions on both IDs, which every statement using it must have.
+  github_owner_id      = "206081446"
+  github_repository_id = "1481849521"
+  github_repo_by_id    = "*@206081446/fruehlux@1481849521"
+
   state_bucket  = aws_s3_bucket.terraform_state.arn
   hetzner_state = "${aws_s3_bucket.terraform_state.arn}/hetzner/terraform.tfstate"
 }
@@ -37,8 +45,18 @@ data "aws_iam_policy_document" "trust_plan" {
     }
     condition {
       test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_owner_id"
+      values   = [local.github_owner_id]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_id"
+      values   = [local.github_repository_id]
+    }
+    condition {
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_repo}:pull_request"]
+      values   = ["repo:${local.github_repo_by_id}:pull_request"]
     }
   }
 }
@@ -59,6 +77,39 @@ data "aws_iam_policy_document" "trust_apply" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values   = ["repo:${local.github_repo}:environment:production"]
+    }
+  }
+  # The same by ID; the statement above goes once this one is proven.
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_owner_id"
+      values   = [local.github_owner_id]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_id"
+      values   = [local.github_repository_id]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:environment"
+      values   = ["production"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${local.github_repo_by_id}:environment:production"]
     }
   }
 }
