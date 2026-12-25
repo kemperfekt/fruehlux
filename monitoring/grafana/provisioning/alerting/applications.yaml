@@ -69,7 +69,7 @@ groups:
     title: WuffChat evaluation overdue
     condition: B
     for: 1h
-    noDataState: OK
+    noDataState: Alerting
     execErrState: Error
     annotations:
       summary: The weekly evaluation of WuffChat has not reported for more than eight days.
@@ -98,7 +98,7 @@ groups:
     title: Klarflux daily run missing
     condition: B
     for: 1h
-    noDataState: OK
+    noDataState: Alerting
     execErrState: Error
     annotations:
       summary: The daily run of Klarflux has not pushed its figures for more than 26 hours; it failed or did not start.
@@ -155,8 +155,8 @@ groups:
   - uid: umami-maintenance-missing
     title: Web analytics clean-up overdue
     condition: B
-    for: 0s
-    noDataState: OK
+    for: 1h
+    noDataState: Alerting
     execErrState: Error
     annotations:
       summary: The daily deletion of visit records older than 90 days and the dump have not succeeded for more than 26 hours (ADR-0038).

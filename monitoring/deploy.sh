@@ -52,7 +52,7 @@ fetch() { # commit -> extracts monitoring/ of that commit into $DIR/current
   if [ -n "${MONITORING_SOURCE:-}" ]; then
     cp -R "$MONITORING_SOURCE" "$tmp/monitoring"
   else
-    curl -fsSL "https://codeload.github.com/$REPO/tar.gz/$commit" |
+    curl -fsSL --max-time 300 "https://codeload.github.com/$REPO/tar.gz/$commit" |
       tar -xz -C "$tmp" --strip-components=1 "fruehlux-$commit/monitoring"
   fi
   rm -rf "$DIR/previous"
@@ -66,7 +66,7 @@ latest_commit() { # the latest commit on main that changed monitoring/
     echo "${MONITORING_COMMIT:-local}"
     return
   fi
-  curl -fsSL "https://api.github.com/repos/$REPO/commits?sha=main&path=monitoring&per_page=1" |
+  curl -fsSL --max-time 60 "https://api.github.com/repos/$REPO/commits?sha=main&path=monitoring&per_page=1" |
     grep -m 1 -o '"sha": *"[0-9a-f]\{40\}"' | grep -o '[0-9a-f]\{40\}'
 }
 
@@ -108,6 +108,10 @@ valid_address() {
   [[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
 }
 
+env_value() { # name -> its value in .env, read as text and never run as code
+  sed -n "s/^$1=//p" "$DIR/.env" | tail -n 1
+}
+
 write_env() {
   local address password
   address="${BIND_ADDRESS:-$(bind_address)}"
@@ -121,6 +125,9 @@ write_env() {
     echo
   fi
   [ "${#password}" -ge 16 ] || fail "password shorter than 16 characters"
+  # Compose would change these characters when it reads .env.
+  [[ "$password" =~ [[:space:]\$\#\'\"\`\\] ]] &&
+    fail "password must not contain spaces, quotes, backslashes, \$, # or \`"
   umask 077
   printf 'BIND_ADDRESS=%s\nGRAFANA_ADMIN_USER=admin\nGRAFANA_ADMIN_PASSWORD=%s\n' "$address" "$password" >"$DIR/.env"
   log "wrote $DIR/.env (address $address)"
@@ -128,8 +135,7 @@ write_env() {
 
 fix_bind_address() { # an address that is on no interface cannot be bound
   local current new
-  # shellcheck disable=SC1091
-  current="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
+  current="$(env_value BIND_ADDRESS)"
   if ! is_local "$current"; then
     new="$(bind_address)"
     sed -i "s/^BIND_ADDRESS=.*/BIND_ADDRESS=$new/" "$DIR/.env"
@@ -165,12 +171,23 @@ ensure_alert_secrets() { # alerts go to Pushover, the heartbeat to healthchecks.
     "a ping URL https://hc-ping.com/<uuid>"
 }
 
+umami_installed() { # true if Umami's database volume exists on this host
+  local volumes
+  command -v docker >/dev/null 2>&1 || return 1
+  volumes="$(docker volume ls --quiet)" || fail "cannot list the Docker volumes"
+  grep -qx fruehlux-monitoring_umami-data <<<"$volumes"
+}
+
 ensure_umami_secrets() { # Umami (ADR-0038); all but the admin password are generated
   local name
   ensure_secret UMAMI_ADMIN_PASSWORD '^[A-Za-z0-9_.-]{16,72}$' \
     "16 to 72 letters, digits, dots, hyphens or underscores" Umami
   for name in UMAMI_DB_PASSWORD UMAMI_APP_SECRET UMAMI_TWO_FACTOR_KEY; do
     grep -q "^$name=." "$DIR/.env" && continue
+    # An existing database only opens with the values it was created with.
+    if umami_installed; then
+      fail "$name missing in $DIR/.env, but Umami has data; restore the value from a backup of .env"
+    fi
     sed -i "/^$name=/d" "$DIR/.env"
     printf '%s=%s\n' "$name" "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" >>"$DIR/.env"
     log "generated $name in $DIR/.env"
@@ -178,9 +195,9 @@ ensure_umami_secrets() { # Umami (ADR-0038); all but the admin password are gene
 }
 
 check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
-  local url="$1" tries=$(( ${2:-60} / 2 ))
-  for _ in $(seq 1 "$tries"); do
-    if curl -fs -o /dev/null "$url"; then
+  local url="$1" end=$((SECONDS + ${2:-60}))
+  while [ "$SECONDS" -lt "$end" ]; do
+    if curl -fs --max-time 5 -o /dev/null "$url"; then
       log "ok: $url"
       return 0
     fi
@@ -190,6 +207,24 @@ check() { # url [seconds] -> waits for HTTP 200, by default up to 60 s
   return 1
 }
 
+check_blackbox() { # publishes no port, so ask inside its container, up to 60 s
+  local end=$((SECONDS + 60))
+  while [ "$SECONDS" -lt "$end" ]; do
+    if stack exec -T blackbox wget -q -T 5 -O /dev/null http://127.0.0.1:9115/-/healthy </dev/null; then
+      log "ok: blackbox exporter"
+      return 0
+    fi
+    sleep 2
+  done
+  printf 'no answer from the blackbox exporter\n' >&2
+  return 1
+}
+
+stack() { # compose on the version in current/
+  compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
+    -f "$DIR/current/compose.yaml" "$@"
+}
+
 start() { # starts the stack from current/
   local services=("${SERVICES[@]}")
   # A restored version from before ADR-0038 has no Umami.
@@ -197,20 +232,19 @@ start() { # starts the stack from current/
   log "starting: ${services[*]}"
   # Recreate every time: the bind mounts point into current/, which each deploy
   # replaces, and compose does not notice changed config files on its own.
-  compose --project-directory "$DIR/current" --env-file "$DIR/.env" \
-    -f "$DIR/current/compose.yaml" up -d --force-recreate "${services[@]}"
+  stack up -d --force-recreate "${services[@]}"
 }
 
 healthy() { # every service answers
   local address
-  # shellcheck disable=SC1091
-  address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
+  address="$(env_value BIND_ADDRESS)"
   check "http://$address:9090/-/ready" &&
     check "http://$address:9091/-/ready" &&
     # Grafana migrates its database on the first start; on NAS disks that
     # takes several minutes.
     check "http://$address:3000/api/health" 600 &&
-    check "http://$address:3100/ready" || return 1
+    check "http://$address:3100/ready" &&
+    check_blackbox || return 1
   [ -d "$DIR/current/umami" ] || return 0
   check "http://$address:3001/healthz" && check "http://$address:3002/api/heartbeat"
 }
@@ -218,8 +252,7 @@ healthy() { # every service answers
 record() { # success(0|1) -> result of an unattended deploy, for the alert
   local address
   [ "$UNATTENDED" = 1 ] || return 0
-  # shellcheck disable=SC1091
-  address="$(. "$DIR/.env" && echo "$BIND_ADDRESS")"
+  address="$(env_value BIND_ADDRESS)"
   printf 'fruehlux_monitoring_deploy_success %s\nfruehlux_monitoring_deploy_timestamp_seconds %s\n' \
     "$1" "$(date +%s)" |
     curl -fs --max-time 10 --data-binary @- "http://$address:9091/metrics/job/monitoring_deploy" ||
@@ -233,7 +266,7 @@ rollback() {
   mv "$DIR/current" "$DIR/failed"
   mv "$DIR/previous" "$DIR/current"
   start || log "not every service started"
-  healthy || fail "previous/ does not answer either"
+  healthy || { record 0; fail "previous/ does not answer either"; }
   record 0
   fail "deploy failed and was rolled back; the failed version is in $DIR/failed"
 }

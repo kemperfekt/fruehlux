@@ -204,6 +204,20 @@ def test_missing_key_dates_alert_too() -> None:
     assert rule["noDataState"] == "Alerting"
 
 
+def test_overdue_alerts_fire_when_the_data_is_missing_entirely() -> None:
+    # An overdue check that stays quiet without data misses the worst case.
+    overdue = [
+        r
+        for r in all_rules()
+        if r["uid"].endswith(("-missing", "-stale", "-silent", "-down"))
+    ]
+    assert len(overdue) >= 8
+    for rule in overdue:
+        assert rule["noDataState"] == "Alerting", rule["uid"]
+        # Longer than a restart of the stack, or every deploy alerts.
+        assert rule["for"] != "0s", rule["uid"]
+
+
 def test_deploy_asks_for_alert_secrets() -> None:
     script = (ROOT / "deploy.sh").read_text(encoding="utf-8")
     assert "ensure_alert_secrets" in script
