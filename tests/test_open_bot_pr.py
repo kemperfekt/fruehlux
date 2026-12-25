@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from tools.check_commit_hygiene import Commit, violations
+
 SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "open_bot_pr.sh"
 GH = """#!/bin/bash
 echo "$1 $2" >> "$CALLS"
@@ -67,6 +69,14 @@ def test_new_branch_gets_a_pull_request(tmp_path: Path) -> None:
     output, calls = run(tmp_path, branch_exists=False)
     assert "Opened" in output
     assert calls == "pr create\npr merge\n"
+
+
+def test_commit_carries_the_identity_of_the_bot(tmp_path: Path) -> None:
+    run(tmp_path, branch_exists=False)
+    log = git(tmp_path / "remote", "log", "-1", "--format=%an|%ae|%ce|%B", "bot/x")
+    author, author_email, committer_email, message = log.strip().split("|")
+    assert author == "fruehlux-bot[bot]"
+    assert violations(Commit("x", author_email, committer_email, message)) == []
 
 
 def test_branch_without_pull_request_gets_one(tmp_path: Path) -> None:

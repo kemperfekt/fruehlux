@@ -28,7 +28,10 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
 else
   git switch -c "$branch"
   git add -A
-  git -c user.name=kemperfekt -c user.email=206081446+kemperfekt@users.noreply.github.com \
+  # The same identity as the pull request's author. With another one, GitHub's
+  # squash merge adds a co-author trailer, which the commit hygiene check rejects.
+  git -c user.name='fruehlux-bot[bot]' \
+    -c user.email='367011200+fruehlux-bot[bot]@users.noreply.github.com' \
     commit -q -m "$title"
   git push -q origin "$branch"
 fi
