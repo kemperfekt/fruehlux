@@ -17,6 +17,10 @@
 # answer it restores previous/. Every unattended run records its result in the
 # Pushgateway (job monitoring_deploy) for the alerts "Monitoring deploy failed"
 # and "Monitoring deploy task not running".
+#
+# Before every update it dumps Umami's database, because a rollback restores
+# only the configuration (README, "Restore Umami after a failed update"). Without
+# a dump there is no update; --skip-umami-backup, for a run by hand, overrides that.
 set -euo pipefail
 
 REPO="kemperfekt/fruehlux"
@@ -28,10 +32,12 @@ log() { printf '== %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 UNATTENDED=0
+UMAMI_BACKUP=1
 for arg in "$@"; do
   case "$arg" in
     --with-loki) ;;
     --unattended) UNATTENDED=1 ;;
+    --skip-umami-backup) UMAMI_BACKUP=0 ;;
     *) fail "unknown argument: $arg" ;;
   esac
 done
@@ -225,6 +231,23 @@ stack() { # compose on the version in current/
     -f "$DIR/current/compose.yaml" "$@"
 }
 
+backup_umami() { # dumps the database while the deployed version still runs
+  umami_installed || return 0
+  if [ "$UMAMI_BACKUP" = 0 ]; then
+    log "updating without a backup of Umami"
+    return 0
+  fi
+  # The name matches the daily dumps, so umami/maintain.sh deletes it after 14 days.
+  # shellcheck disable=SC2016 # expanded in the container
+  stack exec -T umami-maintenance timeout 600 sh -euc '
+    umask 077
+    file="/var/lib/postgresql/data/umami-$(date -u +%Y-%m-%d-%H%M%S)-update.dump"
+    pg_dump --format=custom --file="$file.part"
+    pg_restore --list "$file.part" >/dev/null
+    mv "$file.part" "$file"
+    echo "== Umami saved to $file"' </dev/null
+}
+
 start() { # starts the stack from current/
   local services=("${SERVICES[@]}")
   # A restored version from before ADR-0038 has no Umami.
@@ -290,6 +313,10 @@ if [ -f "$DIR/.env" ]; then fix_bind_address; else write_env; fi
 ensure_alert_secrets
 ensure_umami_secrets
 log "deploying $REPO monitoring/ at $commit"
+backup_umami || {
+  record 0
+  fail "Umami could not be saved; nothing was changed (see --skip-umami-backup)"
+}
 fetch "$commit"
 
 start || rollback

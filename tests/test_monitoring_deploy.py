@@ -222,3 +222,35 @@ def test_health_check_covers_blackbox_and_no_request_hangs() -> None:
     calls = [x for x in FUNCTIONS.splitlines() if "curl -" in x]
     assert calls
     assert all("--max-time" in x for x in calls), calls
+
+
+def test_umami_is_saved_before_anything_changes() -> None:
+    main = (ROOT / "deploy.sh").read_text(encoding="utf-8")[len(FUNCTIONS) :]
+    assert main.index("backup_umami ||") < main.index('fetch "$commit"')
+
+
+@pytest.mark.parametrize(
+    ("setup", "succeeds", "dumps"),
+    [
+        ("umami_installed() { return 1; }", True, False),  # first installation
+        ("umami_installed() { :; }", True, True),
+        ("umami_installed() { :; }; UMAMI_BACKUP=0", True, False),
+        ("umami_installed() { :; }; stack() { return 1; }", False, False),
+    ],
+)
+def test_umami_backup(
+    tmp_path: Path, setup: str, succeeds: bool, dumps: bool
+) -> None:
+    result = run_functions(
+        tmp_path, f'stack() {{ echo "stack $*"; }}\n{setup}\nbackup_umami'
+    )
+    assert (result.returncode == 0) is succeeds, result.stderr
+    assert ("pg_dump" in result.stdout) is dumps
+
+
+def test_dump_before_an_update_is_deleted_like_the_daily_ones() -> None:
+    # The privacy statement promises the deletion.
+    maintain = (ROOT / "umami" / "maintain.sh").read_text(encoding="utf-8")
+    assert "BACKUPS=/var/lib/postgresql/data\n" in maintain
+    assert "-name 'umami-*'" in maintain
+    assert 'file="/var/lib/postgresql/data/umami-$(date' in FUNCTIONS
