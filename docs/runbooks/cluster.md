@@ -66,7 +66,7 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 
 ## Changes
 
-- Every change goes through a pull request: the job *Plan* shows the plan in its summary; after merge the job *Apply* applies it.
+- Every change goes through a pull request: the job *Plan* is required and shows the plan in its summary, or that nothing in the infrastructure changes; after merge the job *Apply* applies it.
 - Applications and Flux change through Git, not here: see the [GitOps runbook](gitops.md).
 - cloud-init runs only at first boot. Changes to it, a new k3s version or a new image take effect only on a new server; Terraform ignores them on the running one on purpose.
 - A plan that replaces or destroys the server destroys the cluster and everything in it; such a pull request waits for the owner's merge.
@@ -92,6 +92,6 @@ The limits come from cloud-init and apply only to a server created after ADR-002
 | Apply fails with `resource_unavailable` | Server type sold out at the location | Retry later, or change `server_type`/`location` through a pull request |
 | Plan or apply fails with a lock error | An aborted run left the S3 lock file | Make sure no run is active, then `terraform force-unlock <id>` in a run with the apply role |
 | Server missing in Tailscale | Auth key expired before first boot, or cloud-init failed | Check the log with the Hetzner console (`/var/log/cloud-init-output.log`), or destroy and recreate |
-| Job *Plan* says credentials are not set up | Setup above incomplete | Finish the one-time setup |
+| Job *Plan* fails with "credentials are missing" | Setup above incomplete, or a Dependabot pull request, which gets no secrets | Finish the one-time setup; for Dependabot, open a pull request with the same change |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` | OIDC subject in the trust policy does not match the token, e.g. old format `repo:owner/repo` instead of `repo:owner@id/repo@id` | Compare with the subject format above; the same applies to the Tailscale trust credentials |
 | `Provider credentials error: one of 'oauth_client_secret', 'identity_token', or 'audience' are mandatory` | Tailscale provider runs without the audience for the GitHub OIDC token | Set `TAILSCALE_AUDIENCE` to `api.tailscale.com/<client ID>` in the workflow |
