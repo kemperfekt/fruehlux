@@ -1,5 +1,6 @@
 # Settings for the Traefik that k3s installs (ADR-0018). k3s merges these
-# values into its bundled Helm chart.
+# values into its bundled Helm chart. The chart rejects all of them if one key
+# is unknown; tools/check_traefik_values.py checks them against its schema.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -10,22 +11,23 @@ spec:
     ports:
       web:
         # Port 80 only redirects to HTTPS; Let's Encrypt follows the redirect.
-        redirections:
-          entryPoint:
-            to: websecure
-            scheme: https
-            permanent: true
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
       websecure:
         # Default headers for every route of every application.
-        middlewares:
-          - kube-system-security-headers@kubernetescrd
+        http:
+          middlewares:
+            - kube-system-security-headers@kubernetescrd
     service:
       spec:
         # Keep the client's address, so applications see it (DogBot's rate limit).
         externalTrafficPolicy: Local
-    logs:
-      access:
-        enabled: true
+    accessLog:
+      enabled: true
 ---
 # HSTS and basic hardening headers. A Content-Security-Policy depends on the
 # application and is set by each application's own middleware.
