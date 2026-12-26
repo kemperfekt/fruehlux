@@ -48,9 +48,9 @@ Done by the owner in the web consoles; none of these values is committed. Variab
      ```
 
      If the policy no longer allows all traffic, also grant `tag:ci` access to `tag:fruehlux` on port 22.
-   - In *Trust credentials*, create three OpenID Connect credentials with issuer `https://token.actions.githubusercontent.com`:
-     - Plan: subject `repo:kemperfekt@206081446/fruehlux@1481849521:pull_request`, scope *Auth keys: read*. Client ID into repository variable `TAILSCALE_PLAN_CLIENT_ID`.
-     - Apply: subject `repo:kemperfekt@206081446/fruehlux@1481849521:environment:production`, scope *Auth keys: write*, tag `tag:fruehlux`. Client ID into repository variable `TAILSCALE_APPLY_CLIENT_ID`.
+   - In *Trust credentials*, create three OpenID Connect credentials with issuer `https://token.actions.githubusercontent.com` and the custom claim `repository_id` = `1481849521`. The `*` stands for the account name, so a rename of the account does not matter; it is safe only together with the claim:
+     - Plan: subject `repo:*@206081446/fruehlux@1481849521:pull_request`, scope *Auth keys: read*. Client ID into repository variable `TAILSCALE_PLAN_CLIENT_ID`.
+     - Apply: subject `repo:*@206081446/fruehlux@1481849521:environment:production`, scope *Auth keys: write*, tag `tag:fruehlux`. Client ID into repository variable `TAILSCALE_APPLY_CLIENT_ID`.
      - CI node: same subject as *Apply*, scope *Auth keys: write*, tag `tag:ci` only. Client ID into repository variable `TAILSCALE_CI_CLIENT_ID`.
 5. **First apply:** run *Actions → Terraform* on `main` by hand. About two minutes after it finishes, the server `fruehlux-k3s` appears in the Tailscale admin console.
 6. **Check:** in the Tailscale admin console, *Machines → fruehlux-k3s → SSH to machine* as `root`, then `kubectl get nodes`. First done on 2026-12-08: one node `Ready`, role `control-plane`, version `v1.37.3+k3s1`.
