@@ -28,8 +28,8 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
 else
   git switch -c "$branch"
   git add -A
-  # The same identity as the pull request's author. With another one, GitHub's
-  # squash merge adds a co-author trailer, which the commit hygiene check rejects.
+  # The same identity as the pull request's author. GitHub's squash merge adds the
+  # commit's author as co-author; the commit hygiene check accepts only bots there.
   git -c user.name='fruehlux-bot[bot]' \
     -c user.email='367011200+fruehlux-bot[bot]@users.noreply.github.com' \
     commit -q -m "$title"

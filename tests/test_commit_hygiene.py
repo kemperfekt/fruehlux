@@ -1,3 +1,5 @@
+import pytest
+
 from tools.check_commit_hygiene import (
     FIELD_SEPARATOR,
     RECORD_SEPARATOR,
@@ -31,8 +33,14 @@ def test_co_author_trailer_is_rejected() -> None:
     assert "co-author trailer" in violations(commit)
 
 
-def test_bot_co_author_is_allowed() -> None:
-    bot = "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>"
+@pytest.mark.parametrize(
+    "bot",
+    [
+        "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+        "fruehlux-bot[bot] <367011200+fruehlux-bot[bot]@users.noreply.github.com>",
+    ],
+)
+def test_bot_co_author_is_allowed(bot: str) -> None:
     message = f"chore: bump uv\n\nCo-authored-by: {bot}"
     assert violations(make_commit(message)) == []
 
