@@ -20,7 +20,8 @@ import sys
 from dataclasses import dataclass
 
 CO_AUTHOR = re.compile(r"^\s*co-authored-by:(.*)$", re.IGNORECASE | re.MULTILINE)
-ALLOWED_CO_AUTHORS = ("dependabot[bot]", "github-actions[bot]")
+# GitHub adds these itself when it squash-merges a pull request of a bot.
+ALLOWED_CO_AUTHORS = ("dependabot[bot]", "github-actions[bot]", "fruehlux-bot[bot]")
 
 FORBIDDEN_MESSAGE_PATTERNS: dict[str, re.Pattern[str]] = {
     "generated-with footer": re.compile(r"^\W*generated with\b", re.IGNORECASE | re.MULTILINE),
