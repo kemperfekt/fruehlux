@@ -11,7 +11,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
 | `blackbox/blackbox.yml` | Probe modules for the public addresses and WuffChat's AI notice |
 | `loki/loki.yaml` | Log storage, deleted after 14 days (ADR-0021) |
-| `umami/` | Umami: filter in front of it, set-up, monthly totals, deletion and dump |
+| `umami/` | Umami: filter in front of it, set-up, monthly totals, deletion, dump and daily report |
 | `grafana/provisioning/`, `grafana/dashboards/` | Data sources, dashboards, alert rules and their delivery to Pushover |
 
 ## Design rules
@@ -20,7 +20,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 - Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
 - Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, and Umami only through its filter, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
 - Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract). Exception: the expiry dates of keys, `key_`, pushed by attentionmatters-dev/Attention-Matters with the key's display name as label, never a value.
-- Applications push their figures from their own workflows (ADR-0034). A workflow joins the tailnet as an ephemeral node under `tag:metrics`, which reaches only ports 9090 and 9091 on the NAS. Set-up per repository: in Tailscale, a trust credential (OpenID Connect, issuer `https://token.actions.githubusercontent.com`, subject of the repository's `main` branch with `*` in place of the account name, custom claim `repository_id` with the repository's ID, scope *Auth keys: write*, tag `tag:metrics` only); its client ID in the repository variable `TAILSCALE_METRICS_CLIENT_ID`, the NAS's tailnet address in `NAS_TAILNET_ADDRESS`. fruehlux's own figures come from the workflow *Outcome figures*.
+- Applications push their figures from their own workflows (ADR-0034). A workflow joins the tailnet as an ephemeral node under `tag:metrics`, which reaches only ports 9090, 9091 and 3003 (report of the web analytics) on the NAS. Set-up per repository: in Tailscale, a trust credential (OpenID Connect, issuer `https://token.actions.githubusercontent.com`, subject of the repository's `main` branch with `*` in place of the account name, custom claim `repository_id` with the repository's ID, scope *Auth keys: write*, tag `tag:metrics` only); its client ID in the repository variable `TAILSCALE_METRICS_CLIENT_ID`, the NAS's tailnet address in `NAS_TAILNET_ADDRESS`. fruehlux's own figures come from the workflow *Outcome figures*.
 
 ## Deploy on the NAS
 
@@ -84,11 +84,12 @@ An outage of the NAS itself silences every rule. The dead man's switch covers th
 
 ## Web analytics (ADR-0038)
 
-- **Ports:** 3001 takes page views from the server and passes nothing but `POST /api/send`; 3002 is the dashboard, only for the owner's devices. The tailnet policy must not give the server port 3002.
+- **Ports:** 3001 takes page views from the server and passes nothing but `POST /api/send`; 3002 is the dashboard, only for the owner's devices; 3003 hands out the daily report, only for CI runs under `tag:metrics`. The tailnet policy must not give the server ports 3002 or 3003, nor CI runs port 3002.
 - **Networks:** Umami and its database have no route to the internet or to the other services. The maintenance container also reaches the Pushgateway.
 - **Account:** `admin`. The set-up replaces Umami's default password with the one from `.env` before the filter starts; a password changed in Umami later stays.
 - **Websites:** listed in `umami/setup.sql`. A further website is one more row there.
 - **Retention:** every day at 10:30 UTC, `umami/retention.sql` writes monthly totals (visits, pages, sources, campaigns, events) to the table `totals.monthly` and deletes single records after 90 days. A dump, daily and before every update, is kept for 14 days in the volume `umami-backups`. Keep Docker's volumes out of other backups, or the promised deletion does not hold.
+- **Report (ADR-0040):** after the deletion, `umami/report.sql` writes totals of the last 28 days to `report.json`, up to and including yesterday. Attention-Matters fetches it from port 3003. If writing fails, the old file stays and the reader notices the old date; the deletion alert is not affected.
 
 Read the monthly totals, or restore a dump into an empty database (`<date>` as in the file name):
 

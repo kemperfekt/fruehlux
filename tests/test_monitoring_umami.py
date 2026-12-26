@@ -35,6 +35,30 @@ def test_filter_passes_only_the_counting_address() -> None:
     assert "access_log off;" in counting
 
 
+def test_report_port_hands_out_one_file_and_never_asks_umami() -> None:
+    config = (ROOT / "umami" / "filter.conf").read_text(encoding="utf-8")
+    report = config.split("listen 8083;")[1]
+    assert re.findall(r"location (.+) \{", report) == ["= /report.json", "/"]
+    assert "proxy_pass" not in report
+    assert "umami-report:/report:ro" in SERVICES["umami-filter"]["volumes"]
+
+
+def test_report_holds_totals_only() -> None:
+    sql = (ROOT / "umami" / "report.sql").read_text(encoding="utf-8")
+    output = sql.split("SELECT jsonb_build_object(\n    'version'")[1]
+    for column in ("session_id", "visit_id", "created_at"):
+        assert column not in output
+    # Rare names are added up, and an average needs several visits.
+    assert "count(*) OVER (PARTITION BY kind, name) >= 3 THEN name" in sql
+    assert "count(*) FILTER (WHERE views > 1) >= 3 THEN round(avg(seconds)" in sql
+
+
+def test_failed_report_does_not_stop_the_maintenance() -> None:
+    script = (ROOT / "umami" / "maintain.sh").read_text(encoding="utf-8")
+    assert 'report || echo "report failed"' in script
+    assert script.index("if run; then") < script.index("report || echo")
+
+
 def test_filter_starts_after_the_default_password_is_replaced() -> None:
     assert SERVICES["umami-filter"]["depends_on"] == {
         "umami-maintenance": {"condition": "service_healthy"}
