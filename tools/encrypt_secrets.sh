@@ -44,7 +44,7 @@ YAML
 encrypt secret.sops.yaml
 
 if [ -n "${GHCR_PULL_TOKEN:-}" ]; then
-  auth="$(printf 'kemperfekt:%s' "$GHCR_PULL_TOKEN" | base64 -w0)"
+  auth="$(printf 'attentionmatters-dev:%s' "$GHCR_PULL_TOKEN" | base64 -w0)"
   cat > "$plain/ghcr-pull.sops.yaml" <<YAML
 apiVersion: v1
 kind: Secret

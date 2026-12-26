@@ -19,7 +19,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 - Images pinned by tag and digest; Dependabot proposes updates.
 - Every container has a memory limit and a CPU weight (the Synology kernel refuses hard CPU limits), restarts unless stopped, a read-only root file system, no capabilities and no Docker socket.
 - Only Grafana, Prometheus (remote write from the cluster), Loki (log push from the cluster) and the Pushgateway publish a port, and Umami only through its filter, on `BIND_ADDRESS` (`127.0.0.1` on the Synology, reached through Tailscale). Data stays in named Docker volumes.
-- Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract). Exception: the expiry dates of keys, `key_`, pushed by kemperfekt/Attention-Matters with the key's display name as label, never a value.
+- Pushed figures carry the prefix `outcome_`, low-cardinality labels only, never content or names (platform contract). Exception: the expiry dates of keys, `key_`, pushed by attentionmatters-dev/Attention-Matters with the key's display name as label, never a value.
 - Applications push their figures from their own workflows (ADR-0034). A workflow joins the tailnet as an ephemeral node under `tag:metrics`, which reaches only ports 9090 and 9091 on the NAS. Set-up per repository: in Tailscale, a trust credential (OpenID Connect, issuer `https://token.actions.githubusercontent.com`, subject of the repository's `main` branch with `*` in place of the account name, custom claim `repository_id` with the repository's ID, scope *Auth keys: write*, tag `tag:metrics` only); its client ID in the repository variable `TAILSCALE_METRICS_CLIENT_ID`, the NAS's tailnet address in `NAS_TAILNET_ADDRESS`. fruehlux's own figures come from the workflow *Outcome figures*.
 
 ## Deploy on the NAS
@@ -27,7 +27,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 Over SSH as the administrator, the first time:
 
 ```
-curl -fsSL https://codeload.github.com/kemperfekt/fruehlux/tar.gz/main | tar -xz -C /tmp fruehlux-main/monitoring && sudo bash /tmp/fruehlux-main/monitoring/deploy.sh
+curl -fsSL https://codeload.github.com/attentionmatters-dev/fruehlux/tar.gz/main | tar -xz -C /tmp fruehlux-main/monitoring && sudo bash /tmp/fruehlux-main/monitoring/deploy.sh
 ```
 
 Every later deployment uses the copy on the NAS:

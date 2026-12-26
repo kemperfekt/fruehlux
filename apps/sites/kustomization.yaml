@@ -1,4 +1,4 @@
-# Landing pages (kemperfekt/sites). The image tag is bumped by the workflow
+# Landing pages (attentionmatters-dev/sites). The image tag is bumped by the workflow
 # "Update images".
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -12,5 +12,5 @@ resources:
   - umami-endpoint.sops.yaml
   - counting.yaml
 images:
-  - name: ghcr.io/kemperfekt/sites
+  - name: ghcr.io/attentionmatters-dev/sites
     newTag: main-20261225162800-97ad991

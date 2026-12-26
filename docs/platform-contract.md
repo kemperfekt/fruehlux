@@ -26,7 +26,7 @@ Guiding rule: **the platform provides what every application needs in the same w
 
 ## How an application joins
 
-1. It records its requirements in its own repository (for DogBot: `docs/deployment/` in kemperfekt/dogbot); questions go into that repository's `questions.md`.
+1. It records its requirements in its own repository (for DogBot: `docs/deployment/` in attentionmatters-dev/dogbot); questions go into that repository's `questions.md`.
 2. fruehlux adds one folder under `apps/` named after the application, with deployment, service, network policy, ingress and encrypted secrets; the update workflow learns its image.
 3. The route goes live when the owner merges its pull request.
 

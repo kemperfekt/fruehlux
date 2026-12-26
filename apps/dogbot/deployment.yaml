@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dogbot
-          image: ghcr.io/kemperfekt/dogbot
+          image: ghcr.io/attentionmatters-dev/dogbot
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

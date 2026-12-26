@@ -8,7 +8,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m
-  url: https://github.com/kemperfekt/fruehlux
+  url: https://github.com/attentionmatters-dev/fruehlux
   ref:
     branch: main
   ignore: |

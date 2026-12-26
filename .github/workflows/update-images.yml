@@ -26,8 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { app: dogbot, name: DogBot, repository: kemperfekt/dogbot }
-          - { app: sites, name: landing pages, repository: kemperfekt/sites }
+          - { app: dogbot, name: DogBot, repository: attentionmatters-dev/dogbot }
+          - { app: sites, name: landing pages, repository: attentionmatters-dev/sites }
     concurrency:
       group: update-${{ matrix.app }}
     steps:

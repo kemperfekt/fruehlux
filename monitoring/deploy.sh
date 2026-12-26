@@ -2,7 +2,7 @@
 # Deploys the monitoring stack on the Synology (ADR-0034). Run it as an
 # administrator over SSH:  sudo bash deploy.sh
 #
-# It downloads monitoring/ from the latest commit on main of kemperfekt/fruehlux
+# It downloads monitoring/ from the latest commit on main of attentionmatters-dev/fruehlux
 # into $MONITORING_DIR/current, writes the git-ignored .env once (Tailscale
 # address, Grafana password, Pushover keys, heartbeat URL, Umami secrets), starts the stack with Docker Compose and checks
 # that it answers. Ports listen on the Tailscale address if it is on an
@@ -23,7 +23,7 @@
 # a dump there is no update; --skip-umami-backup, for a run by hand, overrides that.
 set -euo pipefail
 
-REPO="kemperfekt/fruehlux"
+REPO="attentionmatters-dev/fruehlux"
 DIR="${MONITORING_DIR:-/volume1/docker/fruehlux-monitoring}"
 SERVICES=(prometheus pushgateway blackbox loki grafana umami-db umami umami-maintenance umami-filter)
 PATH="/usr/local/bin:/usr/bin:/bin:${PATH}"

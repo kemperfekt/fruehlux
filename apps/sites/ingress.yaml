@@ -1,8 +1,8 @@
-# The pages of kemperfekt/sites over HTTPS (ADR-0018, ADR-0020, ADR-0022,
+# The pages of attentionmatters-dev/sites over HTTPS (ADR-0018, ADR-0020, ADR-0022,
 # ADR-0024): attentionmatters.dev with the journal and the project pages under
 # /fruehlux/, /klarflux/, /halokline/ and /wuffchat/. www redirects to the bare
 # domain. The project domains redirect to their page (apps/redirects/). The
-# pages set their own Content-Security-Policy (kemperfekt/sites,
+# pages set their own Content-Security-Policy (attentionmatters-dev/sites,
 # deploy/nginx.conf).
 apiVersion: networking.k8s.io/v1
 kind: Ingress

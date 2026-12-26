@@ -20,7 +20,7 @@ def test_is_newer() -> None:
 
 
 def test_reads_and_replaces_tag() -> None:
-    text = "images:\n  - name: ghcr.io/kemperfekt/dogbot\n    newTag: none\n"
+    text = "images:\n  - name: ghcr.io/attentionmatters-dev/dogbot\n    newTag: none\n"
     assert current_tag(text) == "none"
     assert with_tag(text, NEW) == text.replace("none", NEW)
 
@@ -35,4 +35,4 @@ def test_main_skips_missing_app(tmp_path, monkeypatch) -> None:  # type: ignore[
     from tools.update_image_tag import main
 
     monkeypatch.chdir(tmp_path)
-    assert main(["kemperfekt/sites", "sites"]) == 0
+    assert main(["attentionmatters-dev/sites", "sites"]) == 0
