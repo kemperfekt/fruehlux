@@ -175,7 +175,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Purpose:** shows which pages of attentionmatters.dev are read, where visits come from and whether contact links are clicked ([ADR-0037](architecture/adr/0037-web-analytics-with-umami.md), [ADR-0038](architecture/adr/0038-umami-next-to-the-monitoring-stack.md)). Runs with its own PostgreSQL next to the monitoring stack, behind a small nginx filter.
 - **Why:** open source and run by ourselves, so visit data stays with the owner; access logs show no clicks, hosted services cost money or hold the data.
 - **Strengths and weaknesses:** no cookies, no stored IP addresses, one entry per further website; a database to keep current, and requests of visitors reach the monitoring infrastructure.
-- **What goes wrong:** the daily deletion after 90 days stops; an alert fires after 26 hours. If the stack is down, visits are not counted; pages are not affected.
+- **What goes wrong:** the daily deletion after 90 days stops; an alert fires after 26 hours. If the stack is down, visits are not counted; pages are not affected. A daily report of totals goes to the owner's private repository ([ADR-0040](architecture/adr/0040-daily-report-of-web-analytics.md)); if it stops, the workflow there fails.
 
 ## Grafana Alloy
 
