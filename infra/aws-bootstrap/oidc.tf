@@ -4,11 +4,8 @@
 locals {
   # Repositories created after 2026-07-15 get OIDC subjects with immutable
   # owner and repository IDs ("owner@id/repo@id"); this repository was created
-  # on 2026-12-03. IDs survive renames, so a renamed or recreated repository
-  # with the same name cannot assume the roles.
-  github_repo = "kemperfekt@206081446/fruehlux@1481849521"
-
-  # The same repository by its IDs only, whatever the account is called. The
+  # on 2026-12-03. The roles check the IDs only, so a renamed account keeps its
+  # access and a recreated repository with the same name does not get any. The
   # wildcard stands for the account name; it is safe only together with the
   # conditions on both IDs, which every statement using it must have.
   github_owner_id      = "206081446"

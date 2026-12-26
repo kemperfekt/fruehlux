@@ -81,7 +81,7 @@ resource "hcloud_server" "k3s" {
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     hostname          = var.hostname
     k3s_version       = var.k3s_version
-    flux_base_url     = "https://raw.githubusercontent.com/kemperfekt/fruehlux/main/clusters/fruehlux/flux-system"
+    flux_base_url     = "https://raw.githubusercontent.com/attentionmatters-dev/fruehlux/main/clusters/fruehlux/flux-system"
     tailscale_authkey = tailscale_tailnet_key.server.key
   })
 
