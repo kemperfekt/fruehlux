@@ -1,11 +1,11 @@
 """Bump an application's image tag in Git when the registry has a newer one (ADR-0017).
 
 The applications' CI pushes one tag per merge to their main branch, of the form
-``main-<YYYYMMDDHHMMSS>-<short sha>`` (kemperfekt/dogbot, kemperfekt/sites).
+``main-<YYYYMMDDHHMMSS>-<short sha>`` (attentionmatters-dev/dogbot, attentionmatters-dev/sites).
 The timestamp sorts by merge order, so the newest tag is the largest one.
 
 Usage: ``python3 tools/update_image_tag.py <owner/repository> <app folder>``,
-e.g. ``kemperfekt/sites sites``, with ``GH_TOKEN`` set to a token that may read
+e.g. ``attentionmatters-dev/sites sites``, with ``GH_TOKEN`` set to a token that may read
 the package. Writes ``tag=<new tag>`` to ``$GITHUB_OUTPUT`` and
 changes the kustomization when a newer tag exists; otherwise changes nothing.
 """

@@ -1,6 +1,6 @@
 # Alert rules on expiring keys and tokens, provisioned from files (ADR-0034);
 # changes in the UI are not kept. The dates come from a daily workflow in the
-# private repository kemperfekt/Attention-Matters.
+# private repository attentionmatters-dev/Attention-Matters.
 apiVersion: 1
 groups:
 - orgId: 1
@@ -17,7 +17,7 @@ groups:
     noDataState: OK
     execErrState: Error
     annotations:
-      summary: '{{ $labels.key }} expires in less than 14 days or has expired. Renew it: https://github.com/kemperfekt/Attention-Matters/issues/102'
+      summary: '{{ $labels.key }} expires in less than 14 days or has expired. Renew it: https://github.com/attentionmatters-dev/Attention-Matters/issues/102'
     data:
     - refId: A
       relativeTimeRange:

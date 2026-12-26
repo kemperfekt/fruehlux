@@ -27,4 +27,4 @@ fruehlux uses the shared building blocks of the software factory. Since 2026-12-
 
 ## Other users
 
-[DogBot](https://github.com/kemperfekt/dogbot) uses the attribution rules, the commit hygiene check and CI job, the removal of tool attribution, the pull request title check, the single check entry point and the local hooks in the fruehlux form, and Klarflux's secret scan and Dependabot setup. It keeps its own list in `docs/factory.md`; a change to one of these blocks here is checked against that list too.
+[DogBot](https://github.com/attentionmatters-dev/dogbot) uses the attribution rules, the commit hygiene check and CI job, the removal of tool attribution, the pull request title check, the single check entry point and the local hooks in the fruehlux form, and Klarflux's secret scan and Dependabot setup. It keeps its own list in `docs/factory.md`; a change to one of these blocks here is checked against that list too.

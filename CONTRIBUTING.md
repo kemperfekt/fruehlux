@@ -68,8 +68,8 @@ CI is the binding control. Local hooks are an early warning only; in cloud sessi
 All commits use the anonymous GitHub identity of the repository owner:
 
 ```
-git config user.name  "kemperfekt"
-git config user.email "206081446+kemperfekt@users.noreply.github.com"
+git config user.name  "attentionmatters-dev"
+git config user.email "206081446+attentionmatters-dev@users.noreply.github.com"
 ```
 
 Commits, pull requests and issues contain no tool attribution (no co-author trailers, "generated with" footers or session links). The CI job *Commit hygiene* enforces this for every commit, together with anonymous author and committer addresses. Tools are named once, in the README. The workflow *Strip tool attribution* removes footers that development environments append to issue, pull request and comment texts; to clean all existing texts, run it manually (*Actions → Strip tool attribution → Run workflow*).

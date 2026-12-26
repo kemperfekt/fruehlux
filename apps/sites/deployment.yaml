@@ -1,4 +1,4 @@
-# Static landing pages from kemperfekt/sites (ADR-0020). One
+# Static landing pages from attentionmatters-dev/sites (ADR-0020). One
 # unprivileged nginx serves every site by host name; stateless, so two
 # replicas would be possible, one is enough for now.
 apiVersion: apps/v1
@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sites
-          image: ghcr.io/kemperfekt/sites
+          image: ghcr.io/attentionmatters-dev/sites
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
