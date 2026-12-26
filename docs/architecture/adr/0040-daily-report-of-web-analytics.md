@@ -1,12 +1,12 @@
 ---
 title: "ADR-0040: A daily report of totals from the web analytics"
 date: 2026-12-26
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0040 – A daily report of totals from the web analytics
 
-**Status:** Proposed on 2026-12-26  
+**Status:** Accepted on 2026-12-27  
 **Date:** 2026-12-26  
 **Author:** attentionmatters-dev  
 **Amends:** [ADR-0038](0038-umami-next-to-the-monitoring-stack.md) (one more port, totals leave the infrastructure)
